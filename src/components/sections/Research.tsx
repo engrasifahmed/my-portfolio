@@ -15,7 +15,7 @@ export function Research() {
 
   return (
     <section id="research" aria-labelledby="research-title" className="scroll-mt-20 px-4 py-24 sm:px-6 md:py-32">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <SectionHeading
           id="research-title"
           index="01"

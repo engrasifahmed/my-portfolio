@@ -64,7 +64,12 @@ export interface Language {
   score: number;
 }
 
+export type TimelineKind = "Education" | "Credential" | "Leadership";
+
 export interface TimelineItem {
+  kind: TimelineKind;
+  /** Shown in the left date column; falls back to the kind label. */
+  date?: string;
   title: string;
   org: string;
   meta?: string;
@@ -86,7 +91,8 @@ export const profile = {
   location: "Kedah, Malaysia",
   portrait: "/images/profile.jpg",
   resumeUrl: "/resume.pdf",
-  marquee: "Asif Ahmed — Biomedical Informatics & Data Science —",
+  /** Two lines shown bottom-right of the hero; the first is accented. */
+  heroLines: ["Biomedical Informatics", "CS student, Data Science & ML"],
   emails: {
     personal: "stu.asifshahriar@gmail.com",
     academic: "asif.ahmed@student.aiu.edu.my",
@@ -107,6 +113,16 @@ export const navLinks = [
   { label: "Experience", href: "#experience" },
   { label: "Contact", href: "#contact" },
 ];
+
+/* ───────────────────────── Intro ───────────────────────── */
+
+export const intro = {
+  /** `highlight` must appear verbatim inside `statement`; it is drawn in the accent colour. */
+  statement:
+    "I build clinical machine learning that knows when to defer to a human — calibrated, explainable and honest about its own uncertainty.",
+  highlight: "knows when to defer to a human",
+  body: "From uncertainty-aware readmission triage to sensor circuits and campus database systems, I work across the whole pipeline: data, model, interface and hardware.",
+};
 
 /* ───────────────────────── 01 · Research ───────────────────────── */
 
@@ -184,10 +200,11 @@ export const about = {
     "Final-year Computer Science (Data Science specialization) undergraduate at Albukhary International University (AIU), Kedah, Malaysia.",
     "I'm passionate about bridging clinical machine learning, health informatics, and human-in-the-loop AI systems — building models that know when to defer to a clinician.",
   ],
-  facts: [
-    { label: "Based in", value: "Kedah, Malaysia" },
-    { label: "Focus", value: "Clinical ML · Health Informatics" },
-    { label: "CGPA", value: "3.52 / 4.00" },
+  /** Numbers count up when scrolled into view. `decimals` controls formatting. */
+  stats: [
+    { value: 3.52, decimals: 2, suffix: "", label: "CGPA out of 4.00" },
+    { value: 5, decimals: 0, suffix: "×", label: "Dean's List, out of 6 semesters" },
+    { value: 1, decimals: 0, suffix: "", label: "Peer-reviewed conference paper" },
   ],
 };
 
@@ -218,6 +235,8 @@ export const languages: Language[] = [
 
 export const education: TimelineItem[] = [
   {
+    kind: "Education",
+    date: "Expected Nov 2027",
     title: "Bachelor of Computer Science (Data Science)",
     org: "Albukhary International University (AIU), Malaysia",
     meta: "Expected Graduation: November 2027",
@@ -228,11 +247,13 @@ export const education: TimelineItem[] = [
 
 export const credentials: TimelineItem[] = [
   {
+    kind: "Credential",
     title: "PhysioNet Credentialed Researcher",
     org: "PhysioNet",
     detail: "Approved access to clinical databases",
   },
   {
+    kind: "Credential",
     title: "CITI Program Certified",
     org: "CITI Program",
     detail: "Human Subjects Research & Clinical Ethics",
@@ -240,11 +261,11 @@ export const credentials: TimelineItem[] = [
 ];
 
 export const leadership: TimelineItem[] = [
-  { title: "ICT Executive", org: "AlQisc Club (Al-Quran Club at AIU)" },
-  { title: "Advisor", org: "Bangladeshi Student Community AIU (BASCA)" },
-  { title: "Training & Development Secretary", org: "DAOWA Circle Malaysia" },
-  { title: "Program Completer", org: "Learn, Earn, and Contribute (LEC) Program, AIU Student Affairs" },
-  { title: "Scout", org: "School & College Scouting Leadership" },
+  { kind: "Leadership", title: "ICT Executive", org: "AlQisc Club (Al-Quran Club at AIU)" },
+  { kind: "Leadership", title: "Advisor", org: "Bangladeshi Student Community AIU (BASCA)" },
+  { kind: "Leadership", title: "Training & Development Secretary", org: "DAOWA Circle Malaysia" },
+  { kind: "Leadership", title: "Program Completer", org: "Learn, Earn, and Contribute (LEC) Program, AIU Student Affairs" },
+  { kind: "Leadership", title: "Scout", org: "School & College Scouting Leadership" },
 ];
 
 /* ───────────────────────── 05 · Contact ───────────────────────── */
@@ -252,8 +273,8 @@ export const leadership: TimelineItem[] = [
 export const contact = {
   heading: "Let's build trustworthy clinical AI together.",
   openings: [
-    { title: "Data Science / ML Internships", detail: "March – September 2027" },
-    { title: "Master's Research Collaborations", detail: "Biomedical & Health Informatics" },
+    { kind: "Leadership", title: "Data Science / ML Internships", detail: "March – September 2027" },
+    { kind: "Leadership", title: "Master's Research Collaborations", detail: "Biomedical & Health Informatics" },
   ],
 };
 

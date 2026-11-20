@@ -7,6 +7,7 @@ import { contact, footer, navLinks, profile, socials } from "@/data/portfolioDat
 import { FadeIn } from "@/components/motion/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SocialIcon } from "@/components/icons/SocialIcon";
+import { CircleBadge } from "@/components/ui/CircleBadge";
 
 /** Copy with a fallback for contexts where the async Clipboard API is blocked. */
 async function copyText(text: string) {
@@ -56,7 +57,7 @@ export function Contact() {
 
   return (
     <section id="contact" aria-labelledby="contact-title" className="scroll-mt-20 px-4 pt-24 sm:px-6 md:pt-32">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <SectionHeading id="contact-title" index="05" label="Contact" title={contact.heading} />
 
         <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-10">
@@ -99,6 +100,18 @@ export function Contact() {
                 ))}
               </ul>
             </div>
+            <ul className="flex flex-wrap gap-3" aria-label="Social links">
+              {socials.map((s) => (
+                <li key={s.kind}>
+                  <CircleBadge
+                    label={s.label}
+                    href={s.href}
+                    external={s.kind !== "email"}
+                    icon={<SocialIcon kind={s.kind} size={15} />}
+                  />
+                </li>
+              ))}
+            </ul>
           </FadeIn>
 
           <FadeIn delay={0.08}>
@@ -184,7 +197,7 @@ function MessageForm({ onSent }: { onSent: () => void }) {
         <p className="text-xs text-subtle">Opens your email app with the message pre-filled.</p>
         <button
           type="submit"
-          className="group inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-semibold text-bg transition-opacity hover:opacity-90"
+          className="group inline-flex items-center gap-2 rounded-full bg-cyan px-5 py-2.5 text-sm font-semibold text-accent-ink shadow-[0_0_30px_-8px_var(--cyan)] transition-transform hover:-translate-y-0.5"
         >
           Send message
           <Send size={14} className="transition-transform group-hover:translate-x-0.5" />
@@ -201,7 +214,7 @@ function Footer() {
   };
 
   return (
-    <footer className="mx-auto mt-28 max-w-6xl border-t border-line py-8">
+    <footer className="mx-auto mt-28 max-w-7xl border-t border-line py-8">
       <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <div>
           <p className="text-sm font-semibold text-fg">{profile.name}</p>

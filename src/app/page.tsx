@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/sections/Hero";
+import { Intro } from "@/components/sections/Intro";
 import { Research } from "@/components/sections/Research";
 import { Projects } from "@/components/sections/Projects";
 import { About } from "@/components/sections/About";
@@ -18,6 +19,7 @@ export default function Home() {
       <Navbar />
       <main id="main" className="overflow-x-clip">
         <Hero />
+        <Intro />
         <Research />
         <Projects />
         <About />

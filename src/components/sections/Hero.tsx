@@ -1,123 +1,202 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import {
+  motion,
+  useAnimationFrame,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  useVelocity,
+} from "framer-motion";
+import { ArrowDown } from "lucide-react";
+import Image from "next/image";
+import { useRef, useState } from "react";
 import { profile, socials } from "@/data/portfolioData";
 import { SocialIcon } from "@/components/icons/SocialIcon";
-import { Portrait } from "@/components/ui/Portrait";
+import { DotSphere } from "@/components/ui/DotSphere";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-const rise = (delay: number) => ({
-  initial: { opacity: 0, y: 18, filter: "blur(6px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-  transition: { duration: 0.8, delay, ease },
-});
-
 export function Hero() {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+
+  // Hero recedes as you scroll past it.
+  const scale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 0.9]);
+  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  const bgY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
+
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative overflow-hidden pt-10 md:pt-16">
-      <div aria-hidden className="bg-grid mask-fade pointer-events-none absolute inset-0 -z-10 opacity-50" />
+    <section
+      ref={ref}
+      id="top"
+      aria-labelledby="hero-title"
+      className="relative h-[100svh] min-h-[620px] overflow-hidden"
+    >
+      <h1 id="hero-title" className="sr-only">
+        {profile.name}, {profile.headline}
+      </h1>
 
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end lg:gap-16">
-        <div>
-          <motion.a
-            {...rise(0)}
-            href="#contact"
-            className="group inline-flex max-w-full items-start gap-2.5 rounded-2xl border border-emerald/30 bg-emerald/10 px-3.5 py-2 text-xs font-medium leading-snug text-emerald transition-colors hover:border-emerald/60 sm:rounded-full"
+      <motion.div style={{ scale, opacity }} className="absolute inset-0 origin-top">
+        {/* Backdrop */}
+        <motion.div style={{ y: bgY }} className="absolute inset-0">
+          <HeroBackdrop />
+        </motion.div>
+        <div aria-hidden className="bg-lines absolute inset-0 opacity-40" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
+        <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-bg/80 to-transparent" />
+
+        {/* Name marquee */}
+        <div className="absolute inset-x-0 top-1/2 -translate-y-[60%]">
+          <NameMarquee text={profile.name} />
+        </div>
+
+        {/* Availability */}
+        <motion.a
+          href="#contact"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.7, ease }}
+          className="absolute left-4 top-24 inline-flex max-w-[calc(100%-2rem)] items-start gap-2.5 rounded-2xl border border-cyan/30 bg-bg/60 px-3.5 py-2 text-xs leading-snug text-fg backdrop-blur-md transition-colors hover:border-cyan/70 sm:left-6 sm:max-w-md md:top-28"
+        >
+          <span className="relative mt-1 flex h-2 w-2 shrink-0">
+            <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-cyan/60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan" />
+          </span>
+          {profile.availability}
+        </motion.a>
+
+        {/* Bottom row */}
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl flex-col-reverse items-start justify-between gap-6 px-4 pb-16 sm:px-6 md:flex-row md:items-end md:pb-12">
+          <motion.ul
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.9, duration: 0.8 }}
+            className="flex gap-2"
+            aria-label="Social links"
           >
-            <span className="relative mt-1 flex h-2 w-2 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-emerald/60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
-            </span>
-            <span>{profile.availability}</span>
-          </motion.a>
-
-          <motion.p {...rise(0.08)} className="mt-10 font-mono text-xs uppercase tracking-[0.2em] text-subtle">
-            <span className="text-cyan">{"//"}</span> Portfolio · {profile.location}
-          </motion.p>
-
-          <motion.h1
-            {...rise(0.14)}
-            id="hero-title"
-            className="mt-4 text-[clamp(3rem,10vw,7rem)] font-semibold leading-[0.92] tracking-[-0.055em] text-fg"
-          >
-            {profile.name}
-            <span className="text-cyan">.</span>
-          </motion.h1>
-
-          <motion.p
-            {...rise(0.22)}
-            className="mt-6 max-w-2xl text-balance text-xl font-medium leading-snug tracking-tight text-fg/90 md:text-2xl"
-          >
-            {profile.headline}
-          </motion.p>
-
-          <motion.p {...rise(0.3)} className="mt-4 max-w-xl text-base leading-relaxed text-muted">
-            {profile.subheadline}
-          </motion.p>
-
-          <motion.div {...rise(0.38)} className="mt-9 flex flex-wrap items-center gap-3">
-            <a
-              href="#research"
-              className="group inline-flex items-center gap-2 rounded-full bg-fg px-5 py-3 text-sm font-semibold text-bg transition-transform hover:-translate-y-0.5"
-            >
-              View research
-              <ArrowDownRight size={16} className="transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
-            </a>
-            <a
-              href="#projects"
-              className="inline-flex items-center gap-2 rounded-full border border-line-strong px-5 py-3 text-sm font-semibold text-fg transition-colors hover:border-cyan/60"
-            >
-              Selected work
-            </a>
-          </motion.div>
-
-          <motion.ul {...rise(0.46)} className="mt-10 flex flex-wrap gap-x-6 gap-y-3" aria-label="Social links">
             {socials.map((s) => (
               <li key={s.kind}>
                 <a
                   href={s.href}
                   {...(s.kind !== "email" && { target: "_blank", rel: "noreferrer" })}
-                  className="group inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg"
+                  aria-label={s.label}
+                  className="grid h-10 w-10 place-items-center rounded-full border border-line bg-bg/50 text-muted backdrop-blur transition-colors hover:border-cyan/60 hover:text-cyan"
                 >
                   <SocialIcon kind={s.kind} size={16} />
-                  <span className="underline decoration-line-strong underline-offset-4 group-hover:decoration-cyan">
-                    {s.label}
-                  </span>
-                  <ArrowUpRight size={13} className="text-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </a>
               </li>
             ))}
           </motion.ul>
+
+          <div className="md:text-right">
+            {profile.heroLines.map((line, i) => (
+              <span key={line} className="block overflow-hidden">
+                <motion.span
+                  initial={{ y: "110%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ delay: 0.35 + i * 0.12, duration: 0.9, ease }}
+                  className={`block text-3xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-4xl md:text-5xl ${
+                    i === 0 ? "text-cyan" : "text-fg"
+                  }`}
+                >
+                  {line}
+                </motion.span>
+              </span>
+            ))}
+          </div>
         </div>
 
-        <motion.div {...rise(0.3)} className="mx-auto w-full max-w-[300px] lg:max-w-none">
-          <Portrait />
-        </motion.div>
-      </div>
-
-      <Marquee text={profile.marquee} />
+        <a
+          href="#intro"
+          className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 font-mono text-[10px] tracking-[0.25em] text-subtle transition-colors hover:text-fg md:flex"
+        >
+          SCROLL
+          <ArrowDown size={13} className="animate-nudge" />
+        </a>
+      </motion.div>
     </section>
   );
 }
 
-function Marquee({ text }: { text: string }) {
-  const items = Array.from({ length: 6 }, () => text);
-  return (
-    <div aria-hidden className="mask-fade-x mt-20 overflow-hidden border-y border-line py-5 md:mt-24">
-      <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
-        {[...items, ...items].map((t, i) => (
-          <span
-            key={i}
-            className={`whitespace-nowrap pr-6 text-3xl font-semibold tracking-[-0.03em] md:text-5xl ${
-              i % 2 ? "text-transparent [-webkit-text-stroke:1px_var(--line-strong)]" : "text-fg/80"
-            }`}
-          >
-            {t}
-          </span>
-        ))}
+/** Portrait if present; otherwise a large rotating dot sphere. */
+function HeroBackdrop() {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div className="absolute inset-0">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,var(--spot),transparent_65%)]" />
+        <DotSphere className="absolute left-1/2 top-1/2 h-[min(90vh,900px)] w-[min(90vh,900px)] -translate-x-1/2 -translate-y-1/2 opacity-70" points={1400} />
       </div>
-    </div>
+    );
+  }
+  return (
+    <Image
+      src={profile.portrait}
+      alt=""
+      fill
+      priority
+      sizes="100vw"
+      onError={() => setFailed(true)}
+      className="object-cover object-[center_25%] brightness-[0.55] grayscale"
+    />
   );
+}
+
+/**
+ * Oversized name banner. Drifts continuously, speeds up with scroll velocity
+ * and flips direction with scroll direction. A glint layer sweeps over it.
+ */
+function NameMarquee({ text }: { text: string }) {
+  const reduce = useReducedMotion();
+  const baseX = useMotionValue(0);
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const smooth = useSpring(velocity, { damping: 50, stiffness: 400 });
+  const boost = useTransform(smooth, [-1500, 0, 1500], [-5, 0, 5], { clamp: false });
+  const direction = useRef(-1);
+
+  const COPIES = 4;
+  const x = useTransform(baseX, (v) => `${wrap(-100 / COPIES, 0, v)}%`);
+
+  useAnimationFrame((_, delta) => {
+    if (reduce) return;
+    const b = boost.get();
+    if (b < -0.05) direction.current = 1;
+    else if (b > 0.05) direction.current = -1;
+    const step = direction.current * 1.4 * (delta / 1000) * (1 + Math.abs(b));
+    baseX.set(baseX.get() + step);
+  });
+
+  const row = (extra: string) => (
+    <motion.div style={{ x }} className={`flex w-max ${extra}`}>
+      {Array.from({ length: COPIES }, (_, i) => (
+        <span key={i} className="flex items-center whitespace-nowrap pr-[0.3em]">
+          {text}
+          <span className="pl-[0.3em] opacity-60">—</span>
+        </span>
+      ))}
+    </motion.div>
+  );
+
+  return (
+    <motion.div
+      aria-hidden
+      initial={{ opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.15, duration: 1.1, ease }}
+      className="relative select-none text-[clamp(5rem,19vw,17rem)] font-semibold leading-none tracking-[-0.05em]"
+    >
+      {row("text-cyan/90")}
+      <div className="absolute inset-0 [&_span]:shine-text [&_span]:animate-glint">{row("")}</div>
+    </motion.div>
+  );
+}
+
+function wrap(min: number, max: number, v: number) {
+  const range = max - min;
+  return ((((v - min) % range) + range) % range) + min;
 }
