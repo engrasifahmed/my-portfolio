@@ -133,16 +133,20 @@ function HeroBackdrop() {
       </div>
     );
   }
+  // The source photo is ~700px square, so keep it at roughly native size
+  // (centred, edges faded into the background) instead of stretching it full-bleed.
   return (
-    <Image
-      src={profile.portrait}
-      alt=""
-      fill
-      priority
-      sizes="100vw"
-      onError={() => setFailed(true)}
-      className="object-cover object-[center_25%] brightness-[0.55] grayscale"
-    />
+    <div className="absolute bottom-0 left-1/2 aspect-square h-[min(100%,820px)] -translate-x-1/2 [mask-image:radial-gradient(ellipse_62%_65%_at_50%_45%,#000_45%,transparent_100%)]">
+      <Image
+        src={profile.portrait}
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 768px) 820px, 100vh"
+        onError={() => setFailed(true)}
+        className="object-cover object-top brightness-[0.6] grayscale"
+      />
+    </div>
   );
 }
 
