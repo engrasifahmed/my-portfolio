@@ -82,6 +82,7 @@ function Row({ item }: { item: TimelineItem }) {
           )}
         </div>
         <p className="mt-1 text-sm text-muted">{item.org}</p>
+        {item.meta && <p className="mt-2 max-w-2xl font-mono text-[11px] leading-relaxed text-subtle">{item.meta}</p>}
         {item.detail && (
           <p className="mt-3 flex gap-3 text-sm text-fg/85">
             <span aria-hidden className="text-subtle">—</span>

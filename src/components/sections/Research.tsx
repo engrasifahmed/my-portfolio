@@ -31,13 +31,14 @@ export function Research() {
             {/* Header */}
             <div className="relative border-b border-line p-6 md:p-10">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                <span className="rounded-full border border-cyan/40 bg-cyan/10 px-2.5 py-1 text-cyan">{p.type}</span>
+                <span className="rounded-full border border-cyan/40 bg-cyan/10 px-2.5 py-1 text-cyan">{p.status}</span>
                 <span className="rounded-full border border-line px-2.5 py-1 text-muted">{p.paperId}</span>
               </div>
               <h3 className="mt-6 max-w-3xl text-balance text-2xl font-semibold leading-tight tracking-[-0.025em] text-fg md:text-4xl">
                 {p.title}
               </h3>
-              <p className="mt-3 text-sm text-muted">{p.venue}</p>
+              <p className="mt-3 text-sm text-fg/90">{p.venue}</p>
+              <p className="mt-1 font-mono text-[11px] text-subtle">{p.venueDetail}</p>
 
               <div className="mt-6 flex gap-3 text-sm leading-relaxed">
                 <Users size={16} className="mt-0.5 shrink-0 text-subtle" aria-hidden />
@@ -50,7 +51,9 @@ export function Research() {
                       {i < p.authors.length - 2 ? ", " : i === p.authors.length - 2 ? ", and " : ""}
                     </span>
                   ))}
-                  <span className="mt-1 block font-mono text-[11px] text-subtle">{p.affiliations}</span>
+                  <span className="mt-1 block font-mono text-[11px] text-subtle">
+                    {p.self} · {p.role}
+                  </span>
                 </p>
               </div>
             </div>

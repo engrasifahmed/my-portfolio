@@ -100,7 +100,7 @@ function RingCarousel() {
                     {current.status}
                   </span>
                 </Detail>
-                <Detail label="Stack">{current.stack.join(" · ")}</Detail>
+                <Detail label="Stack">{current.stack.length ? current.stack.join(" · ") : "—"}</Detail>
               </motion.div>
             </AnimatePresence>
           </dl>
@@ -128,7 +128,7 @@ function RingCarousel() {
                 >
                   {p.title}
                 </button>
-                {i === active && <p className="mt-1 font-mono text-[10px] text-cyan">{p.stack[0]}</p>}
+                {i === active && <p className="mt-1 font-mono text-[10px] text-cyan">{p.stack[0] ?? p.status}</p>}
               </li>
             ))}
             <li className="pt-2 font-semibold uppercase text-subtle/60">More soon</li>
@@ -196,6 +196,7 @@ function RingCard({ project, index, pos }: { project: Project; index: number; po
 
 /** Card face: screenshot if provided, otherwise a generated editorial cover. */
 function ProjectVisual({ project, compact = false }: { project: Project; compact?: boolean }) {
+  const dense = (project.points?.length ?? 0) > 0;
   return (
     <div className="relative h-full overflow-hidden rounded-3xl border border-line bg-elevated">
       {project.image ? (
@@ -222,19 +223,34 @@ function ProjectVisual({ project, compact = false }: { project: Project; compact
             </div>
             <h3
               className={`mt-auto max-w-[85%] font-semibold leading-[1.02] tracking-[-0.04em] text-fg ${
-                compact ? "text-3xl" : "text-5xl"
+                compact ? "text-3xl" : dense ? "text-4xl" : "text-5xl"
               }`}
             >
               {project.title}
             </h3>
-            <p className={`mt-4 max-w-md leading-relaxed text-muted ${compact ? "text-sm" : "text-base"}`}>{project.summary}</p>
-            <ul className="mt-6 flex flex-wrap gap-1.5">
-              {project.stack.map((s) => (
-                <li key={s} className="rounded-md border border-line bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-fg">
-                  {s}
-                </li>
-              ))}
-            </ul>
+            {project.subtitle && <p className="mt-2 font-mono text-[11px] text-cyan">{project.subtitle}</p>}
+            <p className={`max-w-lg leading-relaxed text-muted ${compact || dense ? "mt-3 text-sm" : "mt-4 text-base"}`}>
+              {project.summary}
+            </p>
+            {dense && (
+              <ul className="mt-3 max-w-lg space-y-1.5 text-sm leading-snug text-muted">
+                {project.points!.map((pt) => (
+                  <li key={pt} className="flex gap-2">
+                    <span aria-hidden className="text-cyan">—</span>
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {project.stack.length > 0 && (
+              <ul className={`flex flex-wrap gap-1.5 ${dense ? "mt-4" : "mt-6"}`} aria-label="Tech stack">
+                {project.stack.map((s) => (
+                  <li key={s} className="rounded-md border border-line bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-fg">
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </>
       )}
