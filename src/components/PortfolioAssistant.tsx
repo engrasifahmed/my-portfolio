@@ -38,13 +38,21 @@ const STARTER_PROMPTS = [
 const ease = [0.22, 1, 0.36, 1] as const;
 
 function renderInline(text: string) {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const cleaned = text.replace(/<br\s*\/?>/gi, " · ");
+  const tokens = cleaned.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
   return tokens.map((token, idx) => {
     if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
       return (
         <strong key={idx} className="font-semibold text-fg">
           {token.slice(2, -2)}
         </strong>
+      );
+    }
+    if (token.startsWith("*") && token.endsWith("*") && token.length > 2) {
+      return (
+        <em key={idx} className="italic text-fg/90">
+          {token.slice(1, -1)}
+        </em>
       );
     }
     if (token.startsWith("`") && token.endsWith("`") && token.length > 2) {
@@ -60,12 +68,45 @@ function renderInline(text: string) {
 
 function FormattedReply({ text }: { text: string }) {
   const lines = text.split("\n");
-  const blocks: Array<{ kind: "list"; items: string[] } | { kind: "para"; text: string }> = [];
+  type Block =
+    | { kind: "heading"; text: string }
+    | { kind: "list"; items: string[] }
+    | { kind: "para"; text: string };
+  const blocks: Block[] = [];
 
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
-    const bulletMatch = line.match(/^[-*•]\s+(.*)$/);
+
+    // Skip Markdown table separator rows like |------|------|
+    if (/^\|?[\s:-]+\|[\s|:-]*$/.test(line)) continue;
+
+    // Convert Markdown table rows into readable bullet points so raw pipes never appear.
+    if (line.startsWith("|") && line.endsWith("|")) {
+      const cells = line
+        .slice(1, -1)
+        .split("|")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (cells.length === 0) continue;
+      // Skip generic table header rows like "Area | Verified detail"
+      if (blocks.length === 0 || blocks[blocks.length - 1]?.kind === "heading") {
+        if (cells.length === 2 && cells[0].length < 24 && cells[1].length < 32) continue;
+      }
+      const formatted = cells.length >= 2 ? `**${cells[0]}:** ${cells.slice(1).join(" — ")}` : cells[0];
+      const last = blocks[blocks.length - 1];
+      if (last?.kind === "list") last.items.push(formatted);
+      else blocks.push({ kind: "list", items: [formatted] });
+      continue;
+    }
+
+    const headingMatch = line.match(/^#{1,6}\s+(.*)$/);
+    if (headingMatch) {
+      blocks.push({ kind: "heading", text: headingMatch[1] });
+      continue;
+    }
+
+    const bulletMatch = line.match(/^(?:[-*•]|\d+\.)\s+(.*)$/);
     if (bulletMatch) {
       const last = blocks[blocks.length - 1];
       if (last?.kind === "list") {
@@ -86,7 +127,11 @@ function FormattedReply({ text }: { text: string }) {
   return (
     <div className="space-y-2 text-[13px] leading-relaxed text-muted">
       {blocks.map((block, i) =>
-        block.kind === "list" ? (
+        block.kind === "heading" ? (
+          <p key={i} className="pt-1 font-semibold text-fg">
+            {renderInline(block.text)}
+          </p>
+        ) : block.kind === "list" ? (
           <ul key={i} className="space-y-1 pl-4">
             {block.items.map((item, j) => (
               <li key={j} className="list-disc marker:text-cyan">

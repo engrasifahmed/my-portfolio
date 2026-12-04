@@ -5,7 +5,8 @@ const MAX_BODY_BYTES = 24_000;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_HISTORY_TURNS = 8;
 const MAX_HISTORY_ITEM_LENGTH = 2000;
-const MAX_OUTPUT_TOKENS = 1024;
+const MAX_OUTPUT_TOKENS = 2048;
+const PROVIDER_CONNECT_TIMEOUT_MS = 12_000;
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -96,22 +97,33 @@ async function openChatCompletionStream(
     headers["X-Title"] = "Asif Ahmed Portfolio Assistant";
   }
 
-  const upstream = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model: provider.model,
-      stream: true,
-      temperature: 0.3,
-      max_tokens: MAX_OUTPUT_TOKENS,
-      messages: [
-        { role: "system", content: systemInstruction },
-        ...history,
-        { role: "user", content: message },
-      ],
-    }),
-    signal,
-  });
+  const timeoutController = new AbortController();
+  const timer = setTimeout(() => timeoutController.abort(), PROVIDER_CONNECT_TIMEOUT_MS);
+  const onParentAbort = () => timeoutController.abort();
+  signal.addEventListener("abort", onParentAbort, { once: true });
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: provider.model,
+        stream: true,
+        temperature: 0.3,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        messages: [
+          { role: "system", content: systemInstruction },
+          ...history,
+          { role: "user", content: message },
+        ],
+      }),
+      signal: timeoutController.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", onParentAbort);
+  }
 
   if (!upstream.ok || !upstream.body) {
     const errText = await upstream.text().catch(() => "");
