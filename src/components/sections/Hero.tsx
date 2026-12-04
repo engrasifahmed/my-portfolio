@@ -42,7 +42,7 @@ export function Hero() {
 
       <motion.div style={{ scale, opacity }} className="absolute inset-0 origin-top">
         {/* Backdrop */}
-        <motion.div style={{ y: bgY }} className="absolute inset-0">
+        <motion.div style={{ y: bgY }} className="absolute inset-0 light:z-[5]">
           <HeroBackdrop />
         </motion.div>
         <div aria-hidden className="bg-lines absolute inset-0 opacity-40" />
@@ -76,7 +76,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.7, ease }}
-          className="absolute left-4 top-24 inline-flex max-w-[calc(100%-2rem)] items-start gap-2.5 rounded-2xl border border-cyan/30 bg-bg/60 px-3.5 py-2 text-xs leading-snug text-fg backdrop-blur-md transition-colors hover:border-cyan/70 sm:left-6 sm:max-w-md md:top-28"
+          className="absolute left-4 top-24 z-10 inline-flex max-w-[calc(100%-2rem)] items-start gap-2.5 rounded-2xl border border-cyan/30 bg-bg/60 px-3.5 py-2 text-xs leading-snug text-fg backdrop-blur-md transition-colors hover:border-cyan/70 sm:left-6 sm:max-w-md md:top-28"
         >
           <span className="relative mt-1 flex h-2 w-2 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-cyan/60" />
@@ -86,7 +86,7 @@ export function Hero() {
         </motion.a>
 
         {/* Bottom row */}
-        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl flex-col-reverse items-start justify-between gap-6 px-4 pb-16 sm:px-6 md:flex-row md:items-end md:pb-12">
+        <div className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-7xl flex-col-reverse items-start justify-between gap-6 px-4 pb-16 sm:px-6 md:flex-row md:items-end md:pb-12">
           <motion.ul
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -149,20 +149,45 @@ function HeroBackdrop() {
       </div>
     );
   }
-  // The source photo is ~700px square, so keep it at roughly native size
-  // (centred, edges faded into the background) instead of stretching it full-bleed.
   return (
-    <div className="absolute bottom-0 left-1/2 aspect-square h-[min(100%,820px)] -translate-x-1/2 [mask-image:radial-gradient(ellipse_50%_52%_at_50%_45%,#000_38%,transparent_100%)]">
-      <Image
-        src={profile.portrait}
-        alt=""
-        fill
-        priority
-        sizes="(min-width: 768px) 820px, 100vh"
-        onError={() => setFailed(true)}
-        className="object-cover object-top brightness-[0.6] grayscale light:brightness-105 light:contrast-95 light:opacity-30"
-      />
-    </div>
+    <>
+      {/* Dark theme: the ~700px photo at roughly native size, dimmed grayscale, edges faded into the
+          near-black page. Hidden in light mode, where its grey studio backdrop can't fade into white. */}
+      <div className="absolute bottom-0 left-1/2 aspect-square h-[min(100%,820px)] -translate-x-1/2 [mask-image:radial-gradient(ellipse_50%_52%_at_50%_45%,#000_38%,transparent_100%)] light:hidden">
+        <Image
+          src={profile.portrait}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 768px) 820px, 100vh"
+          onError={() => setFailed(true)}
+          className="object-cover object-top brightness-[0.6] grayscale"
+        />
+      </div>
+
+      {/* Light theme: a full-colour portrait framed as a "cell" with a slowly turning orbit ring. */}
+      <div className="absolute left-1/2 top-[23%] hidden aspect-square w-[min(42vh,380px,74vw)] -translate-x-1/2 md:top-[max(210px,24%)] light:block">
+        <svg
+          aria-hidden
+          viewBox="0 0 100 100"
+          className="absolute -inset-[9%] h-[118%] w-[118%] animate-[spin_40s_linear_infinite] motion-reduce:animate-none"
+        >
+          <circle cx="50" cy="50" r="49" fill="none" stroke="var(--cyan)" strokeOpacity="0.5" strokeWidth="0.3" strokeDasharray="1 2.2" />
+          <circle cx="50" cy="1" r="1.2" fill="var(--cyan)" />
+          <circle cx="99" cy="50" r="0.9" fill="var(--emerald)" />
+        </svg>
+        <div className="relative h-full w-full overflow-hidden rounded-full shadow-[0_0_0_1px_rgb(8_145_178/0.35),0_0_0_10px_rgb(8_145_178/0.06),0_30px_80px_-20px_rgb(8_145_178/0.45)]">
+          <Image
+            src={profile.portrait}
+            alt=""
+            fill
+            sizes="(min-width: 768px) 400px, 74vw"
+            onError={() => setFailed(true)}
+            className="object-cover object-top"
+          />
+        </div>
+      </div>
+    </>
   );
 }
 
