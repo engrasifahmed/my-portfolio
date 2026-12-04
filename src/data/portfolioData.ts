@@ -117,7 +117,9 @@ export const profile = {
   /** Studio headshot used in the hero. */
   portrait: "/images/headshot.jpg",
   /** Casual photo for the About section (the hero keeps the studio headshot). */
-  aboutPortrait: "/images/about.jpg",
+  aboutPortrait: "/images/about-doodle.jpg",
+  /** Comic shown on the back of the About photo card (hover / tap to flip). Square image. */
+  aboutComic: "/images/about-comic.jpg",
   resumeUrl: "/resume.pdf",
   /** Two lines shown bottom-right of the hero; the first is accented. */
   heroLines: ["Biomedical Informatics", "CS student, Data Science & ML"],
