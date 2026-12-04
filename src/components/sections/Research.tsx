@@ -6,12 +6,14 @@ import { useId, useState } from "react";
 import { publication } from "@/data/portfolioData";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Heartbeat } from "@/components/ui/Heartbeat";
 
 export function Research() {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const p = publication;
-  const automated = parseFloat(p.metrics[2].value);
+  const automated = p.automatedPct;
+  const deferred = p.deferredPct;
 
   return (
     <section id="research" aria-labelledby="research-title" className="scroll-mt-20 px-4 py-24 sm:px-6 md:py-32">
@@ -20,8 +22,13 @@ export function Research() {
           id="research-title"
           index="01"
           label="Featured Research Publication"
+          codon="ATG"
           title="Teaching clinical models when to defer to a human."
         />
+
+        <div className="-mt-6 mb-10 md:-mt-8">
+          <Heartbeat />
+        </div>
 
         <FadeIn>
           <article className="relative overflow-hidden rounded-3xl border border-line bg-card">
@@ -83,7 +90,7 @@ export function Research() {
                 <div
                   className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-line"
                   role="img"
-                  aria-label={`${p.metrics[2].value} automated, ${p.metrics[3].value} deferred to clinicians`}
+                  aria-label={`${automated}% automated, ${deferred}% deferred to clinicians`}
                 >
                   <motion.span
                     className="h-full bg-cyan"
@@ -95,17 +102,17 @@ export function Research() {
                   <motion.span
                     className="h-full bg-emerald/70"
                     initial={{ width: 0 }}
-                    whileInView={{ width: `${100 - automated}%` }}
+                    whileInView={{ width: `${deferred}%` }}
                     viewport={{ once: true }}
                     transition={{ duration: 1.1, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
                 <div className="mt-3 flex justify-between gap-4 text-xs text-muted">
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-sm bg-cyan" /> Automated · {p.metrics[2].value}
+                    <span className="h-2 w-2 rounded-sm bg-cyan" /> Automated · {automated}%
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-sm bg-emerald/70" /> Human review · {p.metrics[3].value}
+                    <span className="h-2 w-2 rounded-sm bg-emerald/70" /> Human review · {deferred}%
                   </span>
                 </div>
               </div>
@@ -162,6 +169,11 @@ export function Research() {
                   <div className="grid gap-10 p-6 md:grid-cols-[180px_minmax(0,1fr)] md:p-10">
                     <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-cyan">Abstract</p>
                     <div className="max-w-3xl space-y-4 text-[15px] leading-relaxed text-muted">
+                      {p.dataNote && (
+                        <p className="rounded-xl border border-cyan/30 bg-cyan/5 px-4 py-3 font-mono text-xs leading-relaxed text-fg">
+                          {p.dataNote}
+                        </p>
+                      )}
                       {p.abstract.map((para) => (
                         <p key={para.slice(0, 24)}>{para}</p>
                       ))}

@@ -58,6 +58,29 @@ html.light {
   --animate-spin-slow: spin 14s linear infinite;
   --animate-glint: glint 4.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
   --animate-nudge: nudge 1.8s ease-in-out infinite;
+  --animate-dash: dash 1.6s linear infinite;
+  --animate-seq: seq 60s linear infinite;
+  --animate-blink: blink 1.4s ease-in-out infinite;
+}
+
+/* Marching dashes along an SVG stroke (data flowing through a pipeline). */
+@keyframes dash {
+  to { stroke-dashoffset: -24; }
+}
+
+/* Sequence ticker: content is duplicated, so -50% loops seamlessly. */
+@keyframes seq {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes ecg {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
 }
 
 @keyframes pulse-dot {
@@ -109,6 +132,15 @@ body {
     linear-gradient(var(--line) 1px, transparent 1px),
     linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: 64px 64px;
+}
+
+/* Molecular hex lattice (benzene-ring grid), tinted with the line colour. */
+.bg-hex {
+  background-color: var(--line-strong);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v30L28 61 2 46V16Z M28 61v36 M2 16 0 15 M54 16l2-1' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 54 16v30L28 61 2 46V16Z M28 61v36 M2 16 0 15 M54 16l2-1' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+  -webkit-mask-size: 56px 97px;
+  mask-size: 56px 97px;
 }
 
 /* Horizontal scan lines */

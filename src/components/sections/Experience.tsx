@@ -3,10 +3,10 @@
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { Award, BadgeCheck } from "lucide-react";
 import { useRef } from "react";
-import { credentials, education, leadership, type TimelineItem } from "@/data/portfolioData";
+import { credentials, education, leadership, work, type TimelineItem } from "@/data/portfolioData";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-const items: TimelineItem[] = [...education, ...credentials, ...leadership];
+const items: TimelineItem[] = [...work, ...education, ...credentials, ...leadership];
 
 export function Experience() {
   const ref = useRef<HTMLOListElement>(null);
@@ -18,7 +18,7 @@ export function Experience() {
     <section id="experience" aria-labelledby="experience-title" className="relative scroll-mt-20 px-4 py-24 sm:px-6 md:py-32">
       <div aria-hidden className="bg-lines pointer-events-none absolute inset-0 opacity-25 [mask-image:linear-gradient(transparent,#000_20%,#000_80%,transparent)]" />
       <div className="relative mx-auto max-w-7xl">
-        <SectionHeading id="experience-title" index="04" label="Experience" title="Education, credentials & leadership." />
+        <SectionHeading id="experience-title" index="04" label="Experience" codon="GCT" title="Work, education, credentials & leadership." />
 
         <ol ref={ref} className="relative">
           {/* rail + progress fill */}
@@ -43,7 +43,7 @@ function Row({ item }: { item: TimelineItem }) {
     <motion.li
       initial="idle"
       whileInView="lit"
-      viewport={{ once: true, margin: "-45% 0px -45% 0px" }}
+      viewport={{ once: true, amount: 0.25 }}
       className="relative grid gap-2 pb-14 pl-8 last:pb-0 md:grid-cols-[160px_minmax(0,1fr)] md:gap-10 md:pl-0"
     >
       <p className={`font-mono text-xs md:pt-2 md:text-right ${item.date ? "text-subtle" : "uppercase tracking-[0.2em] text-cyan"}`}>

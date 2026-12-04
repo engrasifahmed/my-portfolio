@@ -6,6 +6,9 @@ import { Projects } from "@/components/sections/Projects";
 import { About } from "@/components/sections/About";
 import { Experience } from "@/components/sections/Experience";
 import { Contact } from "@/components/sections/Contact";
+import { GenomeRail } from "@/components/ui/GenomeRail";
+import { SequenceStrip } from "@/components/ui/SequenceStrip";
+import { PortfolioAssistant } from "@/components/PortfolioAssistant";
 
 export default function Home() {
   return (
@@ -17,15 +20,19 @@ export default function Home() {
         Skip to content
       </a>
       <Navbar />
+      <GenomeRail />
       <main id="main" className="overflow-x-clip">
         <Hero />
+        <SequenceStrip messages={["ASIFAHMED", "DATASCIENCE"]} caption="Asif Ahmed · encoded in DNA" />
         <Intro />
         <Research />
         <Projects />
         <About />
         <Experience />
+        <SequenceStrip messages={["HEALTHDATA", "MACHINELEARNING"]} caption="Biology × code" className="mt-8" />
         <Contact />
       </main>
+      <PortfolioAssistant />
     </>
   );
 }

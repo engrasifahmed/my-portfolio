@@ -12,7 +12,7 @@ import {
 } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { profile, socials } from "@/data/portfolioData";
 import { SocialIcon } from "@/components/icons/SocialIcon";
 import { DotSphere } from "@/components/ui/DotSphere";
@@ -136,7 +136,7 @@ function HeroBackdrop() {
   // The source photo is ~700px square, so keep it at roughly native size
   // (centred, edges faded into the background) instead of stretching it full-bleed.
   return (
-    <div className="absolute bottom-0 left-1/2 aspect-square h-[min(100%,820px)] -translate-x-1/2 [mask-image:radial-gradient(ellipse_62%_65%_at_50%_45%,#000_45%,transparent_100%)]">
+    <div className="absolute bottom-0 left-1/2 aspect-square h-[min(100%,820px)] -translate-x-1/2 [mask-image:radial-gradient(ellipse_50%_52%_at_50%_45%,#000_38%,transparent_100%)]">
       <Image
         src={profile.portrait}
         alt=""
@@ -156,6 +156,8 @@ function HeroBackdrop() {
  */
 function NameMarquee({ text }: { text: string }) {
   const reduce = useReducedMotion();
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const inViewRef = useRef(true);
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const velocity = useVelocity(scrollY);
@@ -163,11 +165,21 @@ function NameMarquee({ text }: { text: string }) {
   const boost = useTransform(smooth, [-1500, 0, 1500], [-5, 0, 5], { clamp: false });
   const direction = useRef(-1);
 
+  useEffect(() => {
+    const el = marqueeRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => {
+      inViewRef.current = entry.isIntersecting;
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const COPIES = 4;
   const x = useTransform(baseX, (v) => `${wrap(-100 / COPIES, 0, v)}%`);
 
   useAnimationFrame((_, delta) => {
-    if (reduce) return;
+    if (reduce || !inViewRef.current) return;
     const b = boost.get();
     if (b < -0.05) direction.current = 1;
     else if (b > 0.05) direction.current = -1;
@@ -188,6 +200,7 @@ function NameMarquee({ text }: { text: string }) {
 
   return (
     <motion.div
+      ref={marqueeRef}
       aria-hidden
       initial={{ opacity: 0, y: 40 }}
       animate={{ opacity: 1, y: 0 }}

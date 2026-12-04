@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Asif Ahmed — Data Science & Biomedical Informatics Portfolio
 
-## Getting Started
+Personal portfolio for **Asif Ahmed**, Computer Science (Data Science) undergraduate at Albukhary International University (AIU), featuring clinical machine learning research (CompGineer 2026), selected full-stack/IoT/ML builds, experience timeline, and a grounded AI portfolio assistant.
 
-First, run the development server:
+## Stack
+
+- **Framework:** Next.js 16 (App Router + Turbopack) · React 19 · TypeScript
+- **Styling & Motion:** Tailwind CSS 4 · Framer Motion · Lucide Icons
+- **AI Assistant:** Streaming NDJSON Route Handler supporting free-tier providers (**OpenRouter** primary with automatic fallback to **Groq**)
+- **SEO:** Open Graph & Twitter metadata, dynamic `opengraph-image.tsx`, `sitemap.ts`, `robots.ts`, and `Person` + `ScholarlyArticle` JSON-LD
+
+## Local Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+2. Create `.env.local` in the project root (or copy `.env.example`) and add your free API keys:
+   ```env
+   # Primary (OpenRouter free router): https://openrouter.ai/keys
+   OPENROUTER_API_KEY=your_openrouter_key
+
+   # Backup (Groq free tier, no credit card): https://console.groq.com/keys
+   GROQ_API_KEY=your_groq_key
+
+   # Optional model overrides:
+   # OPENROUTER_MODEL=openrouter/free
+   # GROQ_MODEL=llama-3.3-70b-versatile
+
+   # Optional: canonical site URL for SEO & production origin checks
+   NEXT_PUBLIC_SITE_URL=https://your-domain.vercel.app
+
+   # Optional: distributed IP rate limiting across serverless instances
+   UPSTASH_REDIS_REST_URL=
+   UPSTASH_REDIS_REST_TOKEN=
+   ```
+
+3. Start the dev server:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Editing Content
+
+All site content—profile, research metrics, projects, skills, work experience, education, credentials, and leadership—lives in a single source of truth:
+
+- `src/data/portfolioData.ts`
+
+Editing that file automatically updates both the UI sections and the grounded context serialized into the AI assistant (`src/lib/portfolioContext.ts`).
+
+## Verification & Deployment
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deploy to **Vercel** by importing the repository and adding `OPENROUTER_API_KEY`, `GROQ_API_KEY`, and `NEXT_PUBLIC_SITE_URL` under **Project Settings → Environment Variables**.

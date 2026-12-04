@@ -22,7 +22,6 @@ export function Portrait() {
             sizes="(min-width: 1024px) 360px, 80vw"
             className="object-cover grayscale-[20%]"
             onError={() => setFailed(true)}
-            priority
           />
         ) : (
           <div className="bg-dots absolute inset-0 grid place-items-center">

@@ -15,7 +15,7 @@ export function About() {
           </FadeIn>
 
           <div>
-            <SectionHeading id="about-title" index="03" label="About" title="From clinical data to trustworthy decisions." />
+            <SectionHeading id="about-title" index="03" label="About" codon="GCT" title="From clinical data to trustworthy decisions." />
 
             <FadeIn className="space-y-4 text-base leading-relaxed text-muted">
               {about.bio.map((b) => (
@@ -54,7 +54,7 @@ export function About() {
         {/* Skills */}
         <div className="relative mt-28 md:mt-36">
           <DotSphere className="absolute -right-32 -top-24 hidden h-[420px] w-[420px] opacity-50 md:block" points={500} />
-          <SectionHeading index="03.1" label="Skills" title="What I work with." />
+          <SectionHeading index="03.1" label="Skills" codon="ACT" title="What I work with." />
           <div className="divide-y divide-line border-y border-line">
             {skills.map((g, gi) => (
               <div key={g.title} className="grid gap-4 py-8 md:grid-cols-[240px_minmax(0,1fr)]">

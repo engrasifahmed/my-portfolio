@@ -10,12 +10,13 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Construction } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Construction } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { projects, projectsNote, type Project, type ProjectStatus } from "@/data/portfolioData";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { ProjectArt } from "@/components/ui/ProjectArt";
 
 const statusStyle: Record<ProjectStatus, string> = {
   "In Development": "border-amber-500/40 bg-amber-500/10 text-amber-300 light:text-amber-700",
@@ -23,9 +24,8 @@ const statusStyle: Record<ProjectStatus, string> = {
   Live: "border-emerald/40 bg-emerald/10 text-emerald",
 };
 
-/** Degrees between neighbouring cards on the ring, and the ring radius. */
-const STEP = 42;
-const RADIUS = 620;
+/** Degrees between neighbouring cards on the drum. */
+const STEP = 38;
 
 export function Projects() {
   return (
@@ -36,6 +36,7 @@ export function Projects() {
             id="projects-title"
             index="02"
             label="Selected Work"
+            codon="GAT"
             title="Active builds across ML, data systems and hardware."
           />
           <FadeIn>
@@ -47,30 +48,57 @@ export function Projects() {
         </div>
       </div>
 
-      <RingCarousel />
-      <MobileList />
+      <Drum />
+      <StackedList />
     </section>
   );
 }
 
-/* ───────────── Desktop: pinned 3D ring driven by scroll ───────────── */
+/* ───────────── Desktop: pinned vertical drum driven by scroll ───────────── */
 
-function RingCarousel() {
+function useStageSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ w: 760, h: 440 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      // Card keeps a ~3:2 shape but never takes more than 60% of the viewport height.
+      const h = Math.min(w * 0.66, window.innerHeight * 0.6);
+      setSize({ w, h });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return [ref, size] as const;
+}
+
+function Drum() {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const n = projects.length;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const raw = useTransform(scrollYProgress, [0.05, 0.95], [0, n - 1], { clamp: true });
-  const pos = useSpring(raw, { stiffness: 120, damping: 24, mass: 0.4 });
+  const raw = useTransform(scrollYProgress, [0.06, 0.94], [0, n - 1], { clamp: true });
+  const pos = useSpring(raw, { stiffness: 110, damping: 22, mass: 0.5 });
   const [active, setActive] = useState(0);
   useMotionValueEvent(raw, "change", (v) => setActive(Math.round(v)));
+  const [stageRef, size] = useStageSize<HTMLDivElement>();
+  // Radius chosen so neighbouring cards peek in above and below the active one.
+  const radius = size.h * 1.45;
 
   const goTo = (i: number) => {
     const el = ref.current;
     if (!el) return;
     const clamped = Math.max(0, Math.min(n - 1, i));
     const span = el.offsetHeight - window.innerHeight;
-    const progress = 0.05 + (clamped / Math.max(n - 1, 1)) * 0.9;
+    const progress = 0.06 + (clamped / Math.max(n - 1, 1)) * 0.88;
     const top = el.getBoundingClientRect().top + window.scrollY;
     window.scrollTo({ top: top + span * progress, behavior: reduce ? "auto" : "smooth" });
   };
@@ -78,65 +106,77 @@ function RingCarousel() {
   const current = projects[active];
 
   return (
-    <div ref={ref} className="relative hidden md:block" style={{ height: `${n * 90 + 60}vh` }}>
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
-        <div aria-hidden className="bg-lines absolute inset-0 opacity-30" />
+    <div ref={ref} className="relative hidden lg:block" style={{ height: `${n * 85 + 50}vh` }}>
+      <div className="sticky top-0 h-screen overflow-hidden">
+        <div aria-hidden className="bg-hex absolute inset-0 opacity-[0.35] [mask-image:radial-gradient(ellipse_at_center,#000_20%,transparent_75%)]" />
+        <div
+          aria-hidden
+          className="absolute left-1/2 top-1/2 h-[60vh] w-[60vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan/10 blur-[120px]"
+        />
 
-        <div className="relative mx-auto grid h-full w-full max-w-7xl grid-cols-[180px_minmax(0,1fr)_200px] items-center gap-8 px-6 pb-28 pt-20">
-          {/* Left: details of the active project */}
-          <dl className="relative z-10 space-y-5 self-center text-sm">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={current.title}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25 }}
-                className="space-y-5"
-              >
-                <Detail label="Status">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${statusStyle[current.status]}`}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                    {current.status}
-                  </span>
-                </Detail>
-                <Detail label="Stack">{current.stack.length ? current.stack.join(" · ") : "—"}</Detail>
-              </motion.div>
-            </AnimatePresence>
-          </dl>
+        <div className="relative mx-auto grid h-full max-w-7xl grid-cols-[170px_minmax(0,1fr)_210px] items-center gap-8 px-6 pb-24 pt-24">
+          {/* Left: details */}
+          <AnimatePresence mode="wait">
+            <motion.dl
+              key={current.title}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 10 }}
+              transition={{ duration: 0.25 }}
+              className="relative z-10 space-y-5 text-sm"
+            >
+              <Detail label="Status">
+                <StatusPill status={current.status} />
+              </Detail>
+              {current.subtitle && <Detail label="Type">{current.subtitle}</Detail>}
+              <Detail label="Stack">{current.stack.length ? current.stack.join(" · ") : "To be confirmed"}</Detail>
+            </motion.dl>
+          </AnimatePresence>
 
-          {/* Center: the ring */}
-          <div className="relative h-[52vh] max-h-[480px] [mask-image:linear-gradient(90deg,transparent,#000_14%,#000_86%,transparent)] [perspective:1600px]">
-            <div className="absolute inset-0 [transform-style:preserve-3d]" style={{ transform: `translateZ(-${RADIUS}px)` }}>
-              {projects.map((p, i) => (
-                <RingCard key={p.title} project={p} index={i} pos={pos} />
-              ))}
-            </div>
+          {/* Center: the drum */}
+          <div
+            ref={stageRef}
+            className="relative h-full [mask-image:linear-gradient(180deg,transparent,#000_16%,#000_84%,transparent)] [perspective:1800px]"
+          >
+            {projects.map((p, i) => (
+              <DrumCard key={p.title} project={p} index={i} pos={pos} cardH={size.h} radius={radius} onSelect={() => goTo(i)} />
+            ))}
           </div>
 
-          {/* Right: index list */}
-          <ol className="relative z-10 space-y-3 self-center text-right">
+          {/* Right: index */}
+          <ol className="relative z-10 space-y-4 text-right" aria-label="Projects">
             {projects.map((p, i) => (
               <li key={p.title}>
                 <button
                   type="button"
                   onClick={() => goTo(i)}
-                  className={`w-full text-right font-semibold uppercase leading-tight tracking-tight transition-all duration-300 ${
-                    i === active ? "text-xl text-fg" : "text-sm text-subtle hover:text-muted"
-                  }`}
                   aria-current={i === active ? "true" : undefined}
+                  className={`w-full text-right font-semibold uppercase leading-tight tracking-tight transition-all duration-300 ${
+                    i === active ? "text-2xl text-fg" : "text-base text-subtle hover:text-fg"
+                  }`}
                 >
                   {p.title}
                 </button>
-                {i === active && <p className="mt-1 font-mono text-[10px] text-cyan">{p.stack[0] ?? p.status}</p>}
+                <AnimatePresence initial={false}>
+                  {i === active && (
+                    <motion.p
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mt-1 overflow-hidden text-xs text-muted"
+                    >
+                      {p.subtitle ?? p.status}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </li>
             ))}
-            <li className="pt-2 font-semibold uppercase text-subtle/60">More soon</li>
+            <li className="pt-1 text-base font-semibold uppercase text-subtle/50">More soon</li>
           </ol>
         </div>
 
-        {/* Bottom bar: counter + arrows */}
-        <div className="absolute inset-x-0 bottom-8 mx-auto flex max-w-7xl items-end justify-between px-6">
+        {/* Bottom bar */}
+        <div className="absolute inset-x-0 bottom-6 mx-auto flex max-w-7xl items-end justify-between px-6">
           <div className="flex items-end gap-6">
             <div>
               <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.2em] text-subtle">Selected work</p>
@@ -160,10 +200,10 @@ function RingCarousel() {
             </div>
             <div className="mb-1 flex gap-2">
               <ArrowBtn label="Previous project" onClick={() => goTo(active - 1)} disabled={active === 0}>
-                <ArrowLeft size={15} />
+                <ArrowUp size={15} />
               </ArrowBtn>
               <ArrowBtn label="Next project" onClick={() => goTo(active + 1)} disabled={active === n - 1}>
-                <ArrowRight size={15} />
+                <ArrowDown size={15} />
               </ArrowBtn>
             </div>
           </div>
@@ -174,67 +214,99 @@ function RingCarousel() {
   );
 }
 
-function RingCard({ project, index, pos }: { project: Project; index: number; pos: MotionValue<number> }) {
-  const transform = useTransform(pos, (p) => `rotateY(${(index - p) * STEP}deg) translateZ(${RADIUS}px)`);
-  const opacity = useTransform(pos, (p) => Math.max(0, 1 - Math.abs(index - p) * 0.7));
-  const glow = useTransform(pos, (p) => (Math.abs(index - p) < 0.5 ? 1 : 0));
+function DrumCard({
+  project,
+  index,
+  pos,
+  cardH,
+  radius,
+  onSelect,
+}: {
+  project: Project;
+  index: number;
+  pos: MotionValue<number>;
+  cardH: number;
+  radius: number;
+  onSelect: () => void;
+}) {
+  // Cards after the active one sit below and tilt away, like the face of a turning drum.
+  const transform = useTransform(
+    pos,
+    (p) => `translateZ(${-radius}px) rotateX(${(p - index) * STEP}deg) translateZ(${radius}px)`,
+  );
+  const opacity = useTransform(pos, (p) => Math.max(0, 1 - Math.abs(index - p) * 0.42));
+  const shade = useTransform(pos, (p) => Math.min(0.75, Math.abs(index - p) * 0.7));
+  const glow = useTransform(pos, (p) => Math.max(0, 1 - Math.abs(index - p) * 2));
+  const [isActive, setIsActive] = useState(index === 0);
+  useMotionValueEvent(pos, "change", (p) => setIsActive(Math.abs(index - p) < 0.5));
 
   return (
     <motion.article
-      style={{ transform, opacity }}
-      className="absolute inset-0 [backface-visibility:hidden]"
+      style={{ transform, opacity, height: cardH, marginTop: -cardH / 2 }}
+      className="absolute inset-x-0 top-1/2 [backface-visibility:hidden]"
+      aria-hidden={!isActive}
     >
       <motion.div
-        className="pointer-events-none absolute -inset-px rounded-3xl"
-        style={{ opacity: glow, boxShadow: "0 0 0 1px var(--cyan), 0 30px 120px -30px var(--cyan)" }}
-        transition={{ duration: 0.3 }}
+        className="pointer-events-none absolute -inset-px z-10 rounded-[22px]"
+        style={{ opacity: glow, boxShadow: "0 0 0 1.5px var(--cyan), 0 0 50px -6px var(--cyan), 0 40px 120px -40px var(--cyan)" }}
       />
-      <ProjectVisual project={project} />
+      <CardFace project={project} />
+      <motion.div className="pointer-events-none absolute inset-0 z-10 rounded-[22px] bg-bg" style={{ opacity: shade }} />
+      {!isActive && (
+        <button type="button" tabIndex={-1} onClick={onSelect} className="absolute inset-0 z-20 cursor-pointer" aria-label={`Show ${project.title}`} />
+      )}
     </motion.article>
   );
 }
 
-/** Card face: screenshot if provided, otherwise a generated editorial cover. */
-function ProjectVisual({ project, compact = false }: { project: Project; compact?: boolean }) {
-  const dense = (project.points?.length ?? 0) > 0;
+/** Card face: screenshot when available, otherwise text + an animated diagram. */
+function CardFace({ project, compact = false }: { project: Project; compact?: boolean }) {
+  const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   return (
-    <div className="relative h-full overflow-hidden rounded-3xl border border-line bg-elevated">
+    <div className="relative flex h-full flex-col overflow-hidden rounded-[22px] border border-line bg-elevated">
+      {/* window chrome */}
+      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-2.5">
+        <span className="flex gap-1.5" aria-hidden>
+          <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
+          <span className="h-2.5 w-2.5 rounded-full bg-cyan/70" />
+        </span>
+        <span className="min-w-0 truncate font-mono text-[11px] text-subtle">~/projects/{slug}</span>
+        <span className="ml-auto shrink-0">
+          <StatusPill status={project.status} />
+        </span>
+      </div>
+
       {project.image ? (
-        <Image src={project.image} alt={`${project.title} screenshot`} fill sizes="(min-width: 768px) 60vw, 100vw" className="object-cover" />
-      ) : (
-        <>
-          <div aria-hidden className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_70%_30%,#000,transparent_75%)]" />
-          <div aria-hidden className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-cyan/20 blur-[90px]" />
-          <span
-            aria-hidden
-            className={`absolute -bottom-6 right-4 font-semibold leading-none tracking-[-0.06em] text-transparent [-webkit-text-stroke:1px_var(--line-strong)] ${
-              compact ? "text-[9rem]" : "text-[15rem]"
-            }`}
-          >
-            {project.index}
-          </span>
-          <div className={`relative flex h-full flex-col ${compact ? "p-6" : "p-10"}`}>
-            <div className="flex items-center justify-between font-mono text-[11px] text-subtle">
-              <span>project/{project.index}</span>
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 uppercase tracking-wider ${statusStyle[project.status]}`}>
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {project.status}
-              </span>
+        <div className="flex flex-1 flex-col">
+          <div className="relative flex-1 min-h-[200px]">
+            <Image src={project.image} alt={`${project.title} screenshot`} fill sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover object-top" />
+          </div>
+          {compact && (
+            <div className="flex items-center justify-between gap-3 border-t border-line bg-bg/50 px-5 py-3.5">
+              <p className="truncate font-semibold text-fg">{project.title}</p>
+              <ProjectCta project={project} compact />
             </div>
-            <h3
-              className={`mt-auto max-w-[85%] font-semibold leading-[1.02] tracking-[-0.04em] text-fg ${
-                compact ? "text-3xl" : dense ? "text-4xl" : "text-5xl"
-              }`}
-            >
+          )}
+        </div>
+      ) : (
+        <div className={`grid min-h-0 flex-1 ${compact ? "grid-rows-[170px_auto]" : "grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"}`}>
+          {compact && project.visual && (
+            <div className="relative border-b border-line bg-bg/40 p-3">
+              <div aria-hidden className="bg-hex absolute inset-0 opacity-40" />
+              <ProjectArt kind={project.visual} className="relative" />
+            </div>
+          )}
+          <div className={`flex min-h-0 min-w-0 flex-col ${compact ? "p-5" : "p-6 xl:p-8"}`}>
+            <p className="font-mono text-[11px] text-cyan">project/{project.index}</p>
+            <h3 className={`mt-2 font-semibold leading-[1.05] tracking-[-0.035em] text-fg ${compact ? "text-2xl" : "text-3xl xl:text-4xl"}`}>
               {project.title}
             </h3>
-            {project.subtitle && <p className="mt-2 font-mono text-[11px] text-cyan">{project.subtitle}</p>}
-            <p className={`max-w-lg leading-relaxed text-muted ${compact || dense ? "mt-3 text-sm" : "mt-4 text-base"}`}>
-              {project.summary}
-            </p>
-            {dense && (
-              <ul className="mt-3 max-w-lg space-y-1.5 text-sm leading-snug text-muted">
-                {project.points!.map((pt) => (
+            {project.subtitle && <p className="mt-2 font-mono text-[11px] text-emerald">{project.subtitle}</p>}
+            <p className="mt-3 text-sm leading-relaxed text-muted">{project.summary}</p>
+            {project.points && (
+              <ul className="mt-3 space-y-1.5 text-[13px] leading-snug text-muted">
+                {project.points.map((pt) => (
                   <li key={pt} className="flex gap-2">
                     <span aria-hidden className="text-cyan">—</span>
                     <span>{pt}</span>
@@ -243,7 +315,7 @@ function ProjectVisual({ project, compact = false }: { project: Project; compact
               </ul>
             )}
             {project.stack.length > 0 && (
-              <ul className={`flex flex-wrap gap-1.5 ${dense ? "mt-4" : "mt-6"}`} aria-label="Tech stack">
+              <ul className="mt-auto flex flex-wrap gap-1.5 pt-4" aria-label="Tech stack">
                 {project.stack.map((s) => (
                   <li key={s} className="rounded-md border border-line bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-fg">
                     {s}
@@ -251,35 +323,52 @@ function ProjectVisual({ project, compact = false }: { project: Project; compact
                 ))}
               </ul>
             )}
+            {compact && (
+              <div className={`${project.stack.length > 0 ? "mt-5" : "mt-auto pt-5"} flex items-center justify-between gap-3 border-t border-line pt-4`}>
+                <ProjectCta project={project} compact />
+              </div>
+            )}
           </div>
-        </>
+          {!compact && project.visual && (
+            <div className="relative border-l border-line bg-bg/40 p-4">
+              <div aria-hidden className="bg-hex absolute inset-0 opacity-40" />
+              <ProjectArt kind={project.visual} className="relative" />
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-function ProjectCta({ project }: { project: Project }) {
+function StatusPill({ status }: { status: ProjectStatus }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${statusStyle[status]}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full bg-current ${status === "Live" ? "animate-blink" : ""}`} />
+      {status}
+    </span>
+  );
+}
+
+function ProjectCta({ project, compact = false }: { project: Project; compact?: boolean }) {
   const href = project.demo ?? project.repo;
+  const cls = `group inline-flex items-center gap-2 rounded-full bg-cyan font-semibold text-accent-ink shadow-[0_0_30px_-8px_var(--cyan)] transition-transform hover:-translate-y-0.5 ${
+    compact ? "px-4 py-2 text-xs" : "px-5 py-2.5 text-sm"
+  }`;
   if (!href) {
     return (
-      <a
-        href="#contact"
-        className="group inline-flex items-center gap-2 rounded-full bg-cyan px-5 py-2.5 text-sm font-semibold text-accent-ink shadow-[0_0_30px_-8px_var(--cyan)]"
-      >
+      <a href="#contact" className={cls}>
         Ask about this build
-        <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+        <ArrowRight size={compact ? 14 : 15} className="transition-transform group-hover:translate-x-0.5" />
       </a>
     );
   }
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="group inline-flex items-center gap-2 rounded-full bg-cyan px-5 py-2.5 text-sm font-semibold text-accent-ink"
-    >
+    <a href={href} target="_blank" rel="noreferrer" className={cls}>
       {project.demo ? "Visit the site" : "View repository"}
-      <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      <ArrowUpRight size={compact ? 14 : 15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
     </a>
   );
 }
@@ -288,7 +377,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   return (
     <div>
       <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-subtle">{label}</dt>
-      <dd className="mt-1.5 text-fg">{children}</dd>
+      <dd className="mt-1.5 leading-snug text-fg">{children}</dd>
     </div>
   );
 }
@@ -317,16 +406,16 @@ function ArrowBtn({
   );
 }
 
-/* ───────────── Mobile: stacked cards ───────────── */
+/* ───────────── Mobile & tablet: stacked cards ───────────── */
 
-function MobileList() {
+function StackedList() {
   return (
-    <ul className="space-y-4 px-4 pb-24 pt-10 sm:px-6 md:hidden">
+    <ul className="grid grid-cols-1 gap-5 px-4 pb-24 pt-10 sm:px-6 md:grid-cols-2 lg:hidden">
       {projects.map((p, i) => (
-        <li key={p.title}>
-          <FadeIn delay={i * 0.06}>
-            <div className="h-[420px]">
-              <ProjectVisual project={p} compact />
+        <li key={p.title} className="min-w-0">
+          <FadeIn delay={(i % 2) * 0.06} className="h-full">
+            <div className="h-full">
+              <CardFace project={p} compact />
             </div>
           </FadeIn>
         </li>

@@ -2,12 +2,12 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { intro, profile } from "@/data/portfolioData";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { ScrollWords } from "@/components/motion/ScrollWords";
-import { DotSphere } from "@/components/ui/DotSphere";
+import { DnaHelix } from "@/components/ui/DnaHelix";
 
 export function Intro() {
   return (
     <section id="intro" aria-label="Introduction" className="relative overflow-hidden px-4 py-28 sm:px-6 md:py-40">
-      <DotSphere className="absolute -right-24 top-1/2 h-[460px] w-[460px] -translate-y-1/2 opacity-60 md:right-0 md:h-[560px] md:w-[560px]" />
+      <DnaHelix className="absolute -right-10 top-1/2 h-[560px] w-[220px] -translate-y-1/2 opacity-50 sm:right-4 md:right-[6%] md:h-[680px] md:w-[300px] md:opacity-80" turns={3} />
       <div className="relative mx-auto max-w-7xl">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-cyan">{"// Intro"}</p>
 
@@ -17,7 +17,7 @@ export function Intro() {
           className="mt-8 max-w-5xl text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.03em] text-fg md:text-5xl md:leading-[1.1]"
         />
 
-        <FadeIn className="mt-12 max-w-md md:ml-auto md:mr-[8%]">
+        <FadeIn className="mt-12 max-w-md md:ml-auto md:mr-[28%] lg:mr-[30%]">
           <p className="text-base leading-relaxed text-muted">{intro.body}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a

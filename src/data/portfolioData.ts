@@ -34,6 +34,11 @@ export interface Publication {
   authors: string[];
   /** Exact author name as it appears in `authors`, highlighted in the UI. */
   self: string;
+  /** Explicit triage percentages for the coverage bar (avoids fragile metric array indexing). */
+  automatedPct: number;
+  deferredPct: number;
+  /** Clarification note displayed above the verbatim abstract. */
+  dataNote?: string;
   metrics: Metric[];
   methods: string[];
   abstract: string[];
@@ -42,6 +47,9 @@ export interface Publication {
 }
 
 export type ProjectStatus = "In Development" | "Coming Soon" | "Live";
+
+/** Animated diagram used on a project card until a real screenshot is added. */
+export type ProjectVisual = "portal" | "iot" | "pipeline" | "order" | "geo" | "triage" | "sensor";
 
 export interface Project {
   index: string;
@@ -56,8 +64,10 @@ export interface Project {
   /** Add a repo/demo URL when ready — buttons appear automatically. */
   repo?: string;
   demo?: string;
-  /** Optional screenshot under /public, e.g. "/images/projects/triage.png". */
+  /** Optional screenshot under /public, e.g. "/images/projects/triage.png". Takes priority over `visual`. */
   image?: string;
+  /** Diagram shown when there is no screenshot. */
+  visual?: ProjectVisual;
 }
 
 export interface SkillGroup {
@@ -72,7 +82,7 @@ export interface Language {
   score: number;
 }
 
-export type TimelineKind = "Education" | "Credential" | "Leadership";
+export type TimelineKind = "Work" | "Education" | "Credential" | "Leadership";
 
 export interface TimelineItem {
   kind: TimelineKind;
@@ -87,7 +97,10 @@ export interface TimelineItem {
 
 /* ───────────────────────── Profile ───────────────────────── */
 
-/** Internship window — used everywhere the site mentions availability. */
+/**
+ * Internship window — used everywhere the site mentions availability.
+ * TODO(confirm): CV says "March – August 2027"; align if needed.
+ */
 const INTERNSHIP_WINDOW = "March – September 2027";
 const INTERNSHIP_WINDOW_SHORT = "Mar – Sep 2027";
 
@@ -147,6 +160,10 @@ export const publication: Publication = {
   role: "Co-author & presenter",
   authors: ["Abu Bakar bin Ngah", "Asif Ahmed", "Hasib Ul Haider"],
   self: "Asif Ahmed",
+  automatedPct: 41.33,
+  deferredPct: 58.67,
+  dataNote:
+    "Cohort note: Although the submitted abstract refers to a 3,000-patient cohort, all experiments were evaluated on a 3,000-record synthetic heart-failure dataset with 14 clinical and socioeconomic features.",
   // Figures below match the paper's abstract (held-out test set, n = 300).
   metrics: [
     { label: "Dataset", value: "3,000", detail: "Synthetic heart-failure records · 14 features" },
@@ -181,46 +198,80 @@ export const publication: Publication = {
 
 /* ───────────────────────── 02 · Projects ───────────────────────── */
 
-export const projectsNote = "Currently curating and documenting live repositories — more case studies launching soon.";
+export const projectsNote =
+  "Delivered production builds, active final-year edge-AI hardware, and ongoing ML research — source links shown for public repositories.";
 
 export const projects: Project[] = [
   {
     index: "01",
+    title: "Ilham Education Student-Management System",
+    subtitle: "Client delivery · 1st for UI design · top 5 AIU course project",
+    summary:
+      "End-to-end student and admin portal built for Ilham Education Consultancy: applications with status history, documents, invoices, IELTS courses/mock tests, notifications, and a site content editor.",
+    points: [
+      "100+ Express REST endpoints backed by MySQL with triggers and versioned migrations.",
+      "JWT + bcrypt authentication, email OTP verification (Nodemailer), and document uploads (Multer).",
+    ],
+    stack: ["React 19", "TypeScript", "Vite", "TanStack Query", "Node.js", "Express", "MySQL", "JWT"],
+    status: "Live",
+    repo: "https://github.com/engrasifahmed/ilham-backend",
+    // Live site is currently down for updates — no demo link for now.
+    visual: "portal",
+  },
+  {
+    index: "02",
+    title: "LoRa-Based Pilgrim Health & Location Monitoring with Edge AI",
+    subtitle: "Final year project · team of 3 · software & ML lead",
+    summary:
+      "Offline-first wearable-to-cloud safety pipeline: BLE wristband sensors → ESP32 waist hub → LoRa → Raspberry Pi gateway → Supabase, secured with AES-128 encryption.",
+    points: [
+      "On-device TinyML fall detection running on ESP32 (trained on SisFall dataset).",
+      "Random Forest heatstroke risk predictor running on the Raspberry Pi gateway.",
+    ],
+    stack: ["ESP32", "TinyML", "Raspberry Pi", "Random Forest", "LoRa", "BLE", "Supabase", "AES-128"],
+    status: "In Development",
+    // TODO(confirm): verify https://github.com/engrasifahmed/LoRa-Based-Pilgrim-Health-and-Location-Monitoring-System-with-Edge-AI is public before linking.
+    visual: "iot",
+  },
+  {
+    index: "03",
     title: "Internship Search AI Agent",
     subtitle: "Personal project · in daily use since Dec 2026",
     summary:
-      "Runs every weekday on GitHub Actions: job-search API → rule filters → Claude fit scoring → tailored one-page CVs.",
+      "Runs every weekday on GitHub Actions: JSearch API → rule filters → Claude API fit scoring → tailored one-page CVs.",
     points: [
       "Guardrail: Claude picks CV content by ID only, validated in code, so a CV can't contain invented claims.",
       "Telegram alerts arrive with the tailored CV; applications are emailed from Gmail only after my one-tap approval.",
     ],
     stack: ["Python", "Claude API", "GitHub Actions", "Telegram Bot API", "Gmail SMTP", "pytest"],
     status: "Live",
+    visual: "pipeline",
     // No repo link: the repository is private (it holds personal data).
   },
   {
-    index: "02",
-    title: "Clinical Triage & Risk Engine",
-    summary:
-      "Interactive web interface and reproducible pipeline for uncertainty-aware clinical risk stratification.",
-    stack: ["Python", "Scikit-learn", "SHAP"],
-    status: "In Development",
-  },
-  {
-    index: "03",
+    index: "04",
     title: "Uni-Meals Pre-Order System",
+    subtitle: "Campus venture · 10+ orders/day over 3 months",
     summary:
-      "A web app for ordering home-style food ahead of time: customers choose a portion (normal or extra rice) and a payment method. Hosted on GitHub Pages.",
-    // TODO(confirm): exact stack and the repo / live link. The old "MySQL, Supabase, Next.js" was unverified.
+      "A web app for ordering home-style food ahead of time on the AIU campus: customers choose a portion (normal or extra rice) and a payment method.",
+    // TODO(confirm): exact stack and public repo / live URL.
     stack: [],
     status: "Live",
+    visual: "order",
   },
   {
-    index: "04",
-    title: "Embedded Environmental & Sensor Monitor",
-    summary: "Microcontroller circuit with DHT sensor integration and real-time serial alert system.",
-    stack: ["Arduino", "C++", "IoT"],
-    status: "Coming Soon",
+    index: "05",
+    title: "Explainable AI for Oil Palm Yield Prediction",
+    subtitle: "Research project · team of 5",
+    summary:
+      "Climate and satellite-driven yield forecasting combining ERA5 climate reanalysis with MODIS and Sentinel-2 vegetation indices via Google Earth Engine.",
+    points: [
+      "Year-grouped cross-validation (GroupKFold) in scikit-learn to prevent temporal leakage.",
+      "Global and local feature attribution using SHAP and LIME for agronomic interpretability.",
+    ],
+    stack: ["Python", "scikit-learn", "Google Earth Engine", "ERA5", "MODIS / Sentinel-2", "SHAP", "LIME"],
+    status: "In Development",
+    visual: "geo",
   },
 ];
 
@@ -275,6 +326,27 @@ export const languages: Language[] = [
 ];
 
 /* ───────────────────────── 04 · Experience ───────────────────────── */
+
+export const work: TimelineItem[] = [
+  {
+    kind: "Work",
+    date: "Mar 2026 – Aug 2026",
+    title: "IT Operator (Remote)",
+    org: "Ilham Education Consultancy · Dhaka, Bangladesh",
+    meta: "Requirements elicitation · Full-stack design & development · Testing & handover",
+    detail:
+      "Built the company's student-management system end to end with non-technical staff; placed top 5 among course projects at AIU and 1st for UI design.",
+    highlight: "1st for UI design",
+  },
+  {
+    kind: "Work",
+    date: "Jun 2026 – Aug 2026",
+    title: "Founder",
+    org: "Uni-Meals: Taste of Home · AIU Campus",
+    detail: "Founded and operated a campus pre-order home-food service averaging 10+ orders a day for 3 months.",
+    highlight: "10+ orders / day",
+  },
+];
 
 export const education: TimelineItem[] = [
   {

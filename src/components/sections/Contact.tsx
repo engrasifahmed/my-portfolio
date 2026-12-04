@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, ArrowUpRight, Check, Copy, Send } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { contact, footer, navLinks, profile, socials } from "@/data/portfolioData";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -58,7 +58,7 @@ export function Contact() {
   return (
     <section id="contact" aria-labelledby="contact-title" className="scroll-mt-20 px-4 pt-24 sm:px-6 md:pt-32">
       <div className="mx-auto max-w-7xl">
-        <SectionHeading id="contact-title" index="05" label="Contact" title={contact.heading} />
+        <SectionHeading id="contact-title" index="05" label="Contact" codon="TAA" title={contact.heading} />
 
         <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-10">
           <FadeIn className="space-y-8">
@@ -207,7 +207,17 @@ function MessageForm({ onSent }: { onSent: () => void }) {
   );
 }
 
+const noopSubscribe = () => () => {};
+const getClientYearLabel = () => {
+  const currentYear = new Date().getFullYear();
+  return currentYear > footer.year ? `${footer.year}–${currentYear}` : String(footer.year);
+};
+const getServerYearLabel = () => String(footer.year);
+
 function Footer() {
+  const yearLabel = useSyncExternalStore(noopSubscribe, getClientYearLabel, getServerYearLabel);
+  const orcid = socials.find((s) => s.kind === "orcid");
+
   const toTop = () => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
@@ -243,13 +253,15 @@ function Footer() {
         </ul>
       </div>
       <div className="mt-8 flex items-center justify-between gap-4 font-mono text-[11px] text-subtle">
-        <span>© {footer.year} {profile.name}</span>
+        <span>© {yearLabel} {profile.name}</span>
         <button type="button" onClick={toTop} className="group inline-flex items-center gap-1.5 hover:text-fg">
           Back to top <ArrowUp size={12} className="transition-transform group-hover:-translate-y-0.5" />
         </button>
-        <a href={socials[2].href} target="_blank" rel="noreferrer" className="hidden items-center gap-1 hover:text-fg sm:inline-flex">
-          ORCID <ArrowUpRight size={11} />
-        </a>
+        {orcid && (
+          <a href={orcid.href} target="_blank" rel="noreferrer" className="hidden items-center gap-1 hover:text-fg sm:inline-flex">
+            ORCID <ArrowUpRight size={11} />
+          </a>
+        )}
       </div>
     </footer>
   );

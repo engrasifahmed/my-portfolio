@@ -9,10 +9,12 @@ interface SectionHeadingProps {
   title: string;
   description?: string;
   id?: string;
+  /** Optional three-letter DNA codon shown as a badge, e.g. "ATG" for the first section. */
+  codon?: string;
 }
 
 /** Accent rule + `// 01 · LABEL`, then a large title revealed word by word. */
-export function SectionHeading({ index, label, title, description, id }: SectionHeadingProps) {
+export function SectionHeading({ index, label, title, description, id, codon }: SectionHeadingProps) {
   return (
     <div className="mb-12 md:mb-16">
       <p className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.2em] text-cyan">
@@ -27,6 +29,14 @@ export function SectionHeading({ index, label, title, description, id }: Section
         <span>
           {`// ${index}`} <span className="text-subtle">·</span> {label}
         </span>
+        {codon && (
+          <span
+            title={`Codon ${codon}`}
+            className="ml-1 rounded border border-emerald/40 bg-emerald/10 px-1.5 py-px text-[10px] tracking-[0.25em] text-emerald"
+          >
+            {codon}
+          </span>
+        )}
       </p>
       <RevealText
         id={id}
