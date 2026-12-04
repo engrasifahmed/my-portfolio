@@ -114,7 +114,10 @@ export const profile = {
     `Available for a 6-month Data Science / ML internship (${INTERNSHIP_WINDOW}) & Master's research opportunities`,
   availabilityShort: `Open to ML internships · ${INTERNSHIP_WINDOW_SHORT}`,
   location: "Alor Setar, Kedah, Malaysia",
-  portrait: "/images/profile.jpg",
+  /** Studio headshot used in the hero. */
+  portrait: "/images/headshot.jpg",
+  /** Casual photo for the About section (the hero keeps the studio headshot). */
+  aboutPortrait: "/images/about.jpg",
   resumeUrl: "/resume.pdf",
   /** Two lines shown bottom-right of the hero; the first is accented. */
   heroLines: ["Biomedical Informatics", "CS student, Data Science & ML"],

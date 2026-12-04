@@ -5,7 +5,7 @@ import { useState } from "react";
 import { profile } from "@/data/portfolioData";
 
 /**
- * Portrait frame. Drop a photo at `public/images/profile.jpg`;
+ * Portrait frame. Drop a photo at `public/images/about.jpg` (see `profile.aboutPortrait`);
  * until then a monogram placeholder is shown.
  */
 export function Portrait() {
@@ -16,10 +16,10 @@ export function Portrait() {
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-line bg-elevated">
         {!failed ? (
           <Image
-            src={profile.portrait}
+            src={profile.aboutPortrait}
             alt={`Portrait of ${profile.name}`}
             fill
-            sizes="(min-width: 1024px) 360px, 80vw"
+            sizes="(min-width: 1024px) 520px, 90vw"
             className="object-cover grayscale-[20%]"
             onError={() => setFailed(true)}
           />
@@ -28,7 +28,7 @@ export function Portrait() {
             <div className="text-center">
               <span className="block text-7xl font-semibold tracking-[-0.06em] text-fg/90">{profile.initials}</span>
               <span className="mt-3 block font-mono text-[10px] uppercase tracking-[0.2em] text-subtle">
-                /images/profile.jpg
+                /images/about.jpg
               </span>
             </div>
           </div>
