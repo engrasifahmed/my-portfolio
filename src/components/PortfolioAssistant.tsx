@@ -471,6 +471,28 @@ export function PortfolioAssistant() {
         </motion.button>
       </div>
 
+      {/* Attention halo: only while the panel has opened itself on first scroll. It sits behind the
+          panel (which clips its own overflow) and fades out as soon as the visitor hovers, clicks or
+          focuses inside, because that clears `autoOpened`. */}
+      <AnimatePresence>
+        {open && autoOpened && (
+          <motion.div
+            key="assistant-halo"
+            aria-hidden
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0.12 : 0.5, ease }}
+            className="pointer-events-none fixed inset-x-4 bottom-20 z-[49] h-[min(580px,calc(100dvh-6.5rem))] rounded-3xl sm:inset-x-auto sm:right-6 sm:w-[420px]"
+          >
+            {/* soft outer glow */}
+            <div className="halo-conic halo-pulse absolute -inset-3 rounded-[36px] opacity-70 blur-2xl light:opacity-80" />
+            {/* crisp ring hugging the panel edge */}
+            <div className="halo-conic absolute -inset-[2px] rounded-[26px]" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Assistant dialog */}
       <AnimatePresence>
         {open && (

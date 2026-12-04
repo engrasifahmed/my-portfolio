@@ -78,6 +78,41 @@ html.light {
   to { stroke-dashoffset: 0; }
 }
 
+/* Attention halo around the auto-opened assistant: a cyan→emerald sweep around the edge. */
+@property --halo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes halo-spin {
+  to { --halo-angle: 360deg; }
+}
+
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.halo-conic {
+  background: conic-gradient(
+    from var(--halo-angle),
+    var(--cyan),
+    var(--emerald) 18%,
+    transparent 32%,
+    transparent 50%,
+    var(--cyan) 66%,
+    var(--emerald) 84%,
+    var(--cyan)
+  );
+  animation: halo-spin 8s linear infinite;
+}
+
+/* Spin and pulse together (a single `animation` would replace the spin). */
+.halo-conic.halo-pulse {
+  animation: halo-spin 8s linear infinite, halo-pulse 2.4s ease-in-out infinite;
+}
+
 @keyframes blink {
   0%, 100% { opacity: 0.25; }
   50% { opacity: 1; }
