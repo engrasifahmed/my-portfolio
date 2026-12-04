@@ -127,9 +127,9 @@ function GeoXai() {
 /* Internship agent: job API → filters → Claude scoring → CV → Telegram → approval → Gmail */
 function Pipeline() {
   const nodes = [
-    { x: 20, y: 30, t: "Job API", s: "weekday cron" },
+    { x: 20, y: 30, t: "Job API", s: "weekday, via Worker" },
     { x: 20, y: 110, t: "Rule filters", s: "drop mismatches" },
-    { x: 20, y: 190, t: "Claude fit score", s: "rank roles" },
+    { x: 20, y: 190, t: "Claude checklist", s: "code adds points" },
     { x: 200, y: 190, t: "Tailored CV", s: "content by ID" },
     { x: 200, y: 110, t: "Telegram alert", s: "CV attached" },
     { x: 200, y: 30, t: "Gmail send", s: "after approval" },

@@ -237,13 +237,15 @@ export const projects: Project[] = [
     index: "03",
     title: "Internship Search AI Agent",
     subtitle: "Personal project · in daily use since Dec 2026",
+    // Verified against the agent repo's committed code (main @ a3212ff, 5 Dec 2026).
     summary:
-      "Runs every weekday on GitHub Actions: JSearch API → rule filters → Claude API fit scoring → tailored one-page CVs.",
+      "Weekdays, a Cloudflare Worker triggers GitHub Actions: JSearch → rule filters → Claude checklist scoring → tailored one-page CVs.",
     points: [
       "Guardrail: Claude picks CV content by ID only, validated in code, so a CV can't contain invented claims.",
-      "Telegram alerts arrive with the tailored CV; applications are emailed from Gmail only after my one-tap approval.",
+      "Telegram bot: send a job link, text or screenshots for a tailored CV, or run /search on demand.",
+      "Gmail sends an application only after my one-tap approval; the bot answers only my chat.",
     ],
-    stack: ["Python", "Claude API", "GitHub Actions", "Telegram Bot API", "Gmail SMTP", "pytest"],
+    stack: ["Python", "Claude API", "GitHub Actions", "Cloudflare Workers", "Telegram Bot API", "Gmail SMTP", "pytest"],
     status: "Live",
     visual: "pipeline",
     // No repo link: the repository is private (it holds personal data).

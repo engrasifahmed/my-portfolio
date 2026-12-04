@@ -27,6 +27,9 @@ const statusStyle: Record<ProjectStatus, string> = {
 /** Degrees between neighbouring cards on the drum. */
 const STEP = 38;
 
+/** Stack chips shown on a drum card before collapsing the rest into "+N". */
+const MAX_CARD_CHIPS = 5;
+
 export function Projects() {
   return (
     <section id="projects" aria-labelledby="projects-title" className="relative scroll-mt-20">
@@ -64,8 +67,8 @@ function useStageSize<T extends HTMLElement>() {
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
-      // Card keeps a ~3:2 shape but never takes more than 60% of the viewport height.
-      const h = Math.min(w * 0.66, window.innerHeight * 0.6);
+      // Card keeps a ~3:2 shape but never takes more than 64% of the viewport height.
+      const h = Math.min(w * 0.66, window.innerHeight * 0.64);
       setSize({ w, h });
     };
     measure();
@@ -290,16 +293,16 @@ function CardFace({ project, compact = false }: { project: Project; compact?: bo
           )}
         </div>
       ) : (
-        <div className={`grid min-h-0 flex-1 ${compact ? "grid-rows-[170px_auto]" : "grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"}`}>
+        <div className={`grid min-h-0 flex-1 ${compact ? "grid-rows-[170px_auto]" : project.points?.length ? "grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]" : "grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"}`}>
           {compact && project.visual && (
             <div className="relative border-b border-line bg-bg/40 p-3">
               <div aria-hidden className="bg-hex absolute inset-0 opacity-40" />
               <ProjectArt kind={project.visual} className="relative" />
             </div>
           )}
-          <div className={`flex min-h-0 min-w-0 flex-col ${compact ? "p-5" : "p-6 xl:p-8"}`}>
+          <div className={`flex min-h-0 min-w-0 flex-col ${compact ? "p-5" : "p-6"}`}>
             <p className="font-mono text-[11px] text-cyan">project/{project.index}</p>
-            <h3 className={`mt-2 font-semibold leading-[1.05] tracking-[-0.035em] text-fg ${compact ? "text-2xl" : "text-3xl xl:text-4xl"}`}>
+            <h3 className={`mt-2 font-semibold leading-[1.05] tracking-[-0.035em] text-fg ${compact ? "text-2xl" : project.points?.length ? "text-3xl" : "text-3xl xl:text-4xl"}`}>
               {project.title}
             </h3>
             {project.subtitle && <p className="mt-2 font-mono text-[11px] text-emerald">{project.subtitle}</p>}
@@ -316,11 +319,20 @@ function CardFace({ project, compact = false }: { project: Project; compact?: bo
             )}
             {project.stack.length > 0 && (
               <ul className="mt-auto flex flex-wrap gap-1.5 pt-4" aria-label="Tech stack">
-                {project.stack.map((s) => (
+                {/* The drum card has a fixed height; the full stack is listed beside it, so cap the chips there. */}
+                {(compact ? project.stack : project.stack.slice(0, MAX_CARD_CHIPS)).map((s) => (
                   <li key={s} className="rounded-md border border-line bg-bg/60 px-2 py-0.5 font-mono text-[11px] text-fg">
                     {s}
                   </li>
                 ))}
+                {!compact && project.stack.length > MAX_CARD_CHIPS && (
+                  <li
+                    className="rounded-md border border-dashed border-line-strong px-2 py-0.5 font-mono text-[11px] text-muted"
+                    title={project.stack.slice(MAX_CARD_CHIPS).join(", ")}
+                  >
+                    +{project.stack.length - MAX_CARD_CHIPS}
+                  </li>
+                )}
               </ul>
             )}
             {compact && (
