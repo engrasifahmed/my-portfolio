@@ -46,6 +46,22 @@ export function Hero() {
           <HeroBackdrop />
         </motion.div>
         <div aria-hidden className="bg-lines absolute inset-0 opacity-40" />
+        {/* Subtle biomedical ECG telemetry baseline across the lower hero */}
+        <svg
+          aria-hidden
+          viewBox="0 0 1200 120"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-[22%] h-20 w-full opacity-25 [mask-image:linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)] light:opacity-35"
+        >
+          <path
+            d="M0 64 H260 L278 64 L288 46 L298 64 L314 64 L322 72 L334 14 L346 102 L356 64 L376 64 L390 50 L404 64 H740 L758 64 L768 46 L778 64 L794 64 L802 72 L814 14 L826 102 L836 64 L856 64 L870 50 L884 64 H1200"
+            fill="none"
+            stroke="var(--cyan)"
+            strokeWidth="1.25"
+            strokeDasharray="6 6"
+            className="animate-dash"
+          />
+        </svg>
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
         <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-bg/80 to-transparent" />
 
@@ -84,7 +100,7 @@ export function Hero() {
                   href={s.href}
                   {...(s.kind !== "email" && { target: "_blank", rel: "noreferrer" })}
                   aria-label={s.label}
-                  className="grid h-10 w-10 place-items-center rounded-full border border-line bg-bg/50 text-muted backdrop-blur transition-colors hover:border-cyan/60 hover:text-cyan"
+                  className="grid h-10 w-10 place-items-center rounded-full border border-line bg-bg/50 text-muted backdrop-blur transition-colors hover:border-cyan/60 hover:text-cyan light:border-line-strong light:bg-elevated/90 light:text-fg/80"
                 >
                   <SocialIcon kind={s.kind} size={16} />
                 </a>
@@ -144,7 +160,7 @@ function HeroBackdrop() {
         priority
         sizes="(min-width: 768px) 820px, 100vh"
         onError={() => setFailed(true)}
-        className="object-cover object-top brightness-[0.6] grayscale"
+        className="object-cover object-top brightness-[0.6] grayscale light:brightness-105 light:contrast-95 light:opacity-30"
       />
     </div>
   );

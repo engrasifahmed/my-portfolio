@@ -35,6 +35,42 @@ export function Research() {
             <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan to-transparent" />
             <div aria-hidden className="pointer-events-none absolute -top-40 right-0 h-80 w-80 rounded-full bg-cyan/10 blur-[110px]" />
 
+            {/* Subtle editorial uncertainty-distribution & calibrated triage watermark */}
+            <svg
+              aria-hidden
+              viewBox="0 0 360 180"
+              className="pointer-events-none absolute right-4 top-6 hidden h-40 w-80 opacity-20 light:opacity-25 md:block"
+            >
+              {/* Axes */}
+              <path d="M24 156 H336 M24 156 V24" fill="none" stroke="var(--line-strong)" strokeWidth="1" />
+              {/* Shaded "defer to clinician" uncertainty band */}
+              <rect x="136" y="28" width="88" height="128" fill="var(--emerald)" fillOpacity="0.14" />
+              <path d="M136 28 V156 M224 28 V156" stroke="var(--emerald)" strokeWidth="1" strokeDasharray="3 4" />
+              {/* Bimodal clinical risk distributions (low-risk & high-risk) */}
+              <path
+                d="M24 154 C60 154 78 52 108 52 C138 52 152 152 192 154"
+                fill="none"
+                stroke="var(--cyan)"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M168 154 C208 152 222 62 254 62 C286 62 302 154 336 154"
+                fill="none"
+                stroke="var(--fg)"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+              />
+              <text x="180" y="42" textAnchor="middle" className="fill-[var(--emerald)] font-mono text-[8px] uppercase">
+                uncertain · defer
+              </text>
+              <text x="86" y="168" textAnchor="middle" className="fill-[var(--subtle)] font-mono text-[8px]">
+                low risk
+              </text>
+              <text x="272" y="168" textAnchor="middle" className="fill-[var(--subtle)] font-mono text-[8px]">
+                high risk
+              </text>
+            </svg>
+
             {/* Header */}
             <div className="relative border-b border-line p-6 md:p-10">
               <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">

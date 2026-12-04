@@ -46,7 +46,7 @@ function Row({ item }: { item: TimelineItem }) {
       viewport={{ once: true, amount: 0.25 }}
       className="relative grid gap-2 pb-14 pl-8 last:pb-0 md:grid-cols-[160px_minmax(0,1fr)] md:gap-10 md:pl-0"
     >
-      <p className={`font-mono text-xs md:pt-2 md:text-right ${item.date ? "text-subtle" : "uppercase tracking-[0.2em] text-cyan"}`}>
+      <p className={`font-mono text-xs md:pr-3 md:pt-2 md:text-right ${item.date ? "text-subtle" : "uppercase tracking-[0.2em] text-cyan"}`}>
         {item.date ?? item.kind}
       </p>
 

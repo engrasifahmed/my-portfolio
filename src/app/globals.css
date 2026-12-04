@@ -25,12 +25,12 @@ html.light {
   --bg: #f6f7f6;
   --bg-elevated: #ffffff;
   --fg: #0a0c0d;
-  --muted: #4f575b;
-  --subtle: #7a8286;
-  --line: rgb(10 12 13 / 0.09);
-  --line-strong: rgb(10 12 13 / 0.18);
-  --card: rgb(255 255 255 / 0.7);
-  --card-hover: rgb(255 255 255 / 0.95);
+  --muted: #475055;
+  --subtle: #586268;
+  --line: rgb(10 12 13 / 0.1);
+  --line-strong: rgb(10 12 13 / 0.2);
+  --card: #f0f3f4;
+  --card-hover: #e6ebed;
   --dot: rgb(10 12 13 / 0.08);
   --cyan: #0891b2;
   --accent-ink: #ffffff;

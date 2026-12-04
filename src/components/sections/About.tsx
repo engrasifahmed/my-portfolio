@@ -8,6 +8,10 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 export function About() {
   return (
     <section id="about" aria-labelledby="about-title" className="relative scroll-mt-20 overflow-hidden px-4 py-24 sm:px-6 md:py-32">
+      <div
+        aria-hidden
+        className="bg-hex pointer-events-none absolute inset-0 opacity-[0.14] [mask-image:radial-gradient(ellipse_65%_60%_at_75%_35%,#000_20%,transparent_80%)] light:opacity-[0.18]"
+      />
       <div className="relative mx-auto max-w-7xl">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
           <FadeIn className="mx-auto w-full max-w-sm lg:max-w-none">

@@ -31,7 +31,6 @@ const STARTER_PROMPTS = [
   {
     label: "Check role fit",
     prompt: `Evaluate ${FIRST_NAME}'s fit for this role (paste job description below):\n`,
-    prefillOnly: true,
   },
 ];
 
@@ -153,9 +152,10 @@ export function PortfolioAssistant() {
   const titleId = useId();
 
   const [open, setOpen] = useState(false);
+  const [autoOpened, setAutoOpened] = useState(false);
+  const [mobileAttention, setMobileAttention] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [activeProvider, setActiveProvider] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const dialogRef = useRef<HTMLElement>(null);
@@ -164,17 +164,74 @@ export function PortfolioAssistant() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const nextIdRef = useRef(0);
+  const openRef = useRef(false);
+  const nudgeTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  // First-scroll trigger: after 5.5s, auto-popup on laptop/tablet or animate the button on mobile (runs fresh on each page load).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const onFirstScroll = () => {
+      if (nudgeTriggeredRef.current || openRef.current) return;
+      if (window.scrollY < 40) return;
+
+      nudgeTriggeredRef.current = true;
+      window.removeEventListener("scroll", onFirstScroll);
+
+      timer = setTimeout(() => {
+        if (openRef.current) return;
+
+        if (window.matchMedia("(min-width: 768px)").matches) {
+          setAutoOpened(true);
+          setOpen(true);
+        } else {
+          setMobileAttention(true);
+        }
+      }, 5500);
+    };
+
+    window.addEventListener("scroll", onFirstScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onFirstScroll);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  // Desktop/tablet: stay open for 6 seconds; if the visitor doesn't hover, click, or focus inside, minimize as ignored.
+  useEffect(() => {
+    if (!open || !autoOpened) return;
+    const dismissTimer = setTimeout(() => {
+      setAutoOpened(false);
+      setOpen(false);
+    }, 6000);
+    return () => clearTimeout(dismissTimer);
+  }, [open, autoOpened]);
+
+  // Mobile: gently clear the attention pill after 5 seconds if not tapped.
+  useEffect(() => {
+    if (!mobileAttention) return;
+    const fadeTimer = setTimeout(() => {
+      setMobileAttention(false);
+    }, 5000);
+    return () => clearTimeout(fadeTimer);
+  }, [mobileAttention]);
 
   useEffect(() => {
     if (!open) return;
-    const timer = setTimeout(() => inputRef.current?.focus(), 60);
+    // Only steal focus when the user manually opened the dialog (never hijack scroll on auto-popup).
+    const timer = autoOpened ? null : setTimeout(() => inputRef.current?.focus(), 60);
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
+        setAutoOpened(false);
         setOpen(false);
         triggerRef.current?.focus();
         return;
       }
-      if (e.key === "Tab" && dialogRef.current) {
+      if (e.key === "Tab" && !autoOpened && dialogRef.current) {
         const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), textarea:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
         );
@@ -192,10 +249,10 @@ export function PortfolioAssistant() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, autoOpened]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -218,7 +275,6 @@ export function PortfolioAssistant() {
     abortRef.current = null;
     setLoading(false);
     setMessages([]);
-    setActiveProvider(null);
     setInput("");
     inputRef.current?.focus();
   };
@@ -290,9 +346,7 @@ export function PortfolioAssistant() {
             | { type: "error"; message: string }
             | { type: "done" };
 
-          if (event.type === "meta" && event.provider) {
-            setActiveProvider(event.provider);
-          } else if (event.type === "delta") {
+          if (event.type === "delta") {
             setMessages((prev) =>
               prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + event.text } : m)),
             );
@@ -354,23 +408,67 @@ export function PortfolioAssistant() {
   return (
     <>
       {/* Floating launcher */}
-      <div className="fixed bottom-5 right-4 z-40 sm:right-6">
-        <button
+      <div className="fixed bottom-5 right-4 z-40 flex flex-col items-end gap-2 sm:right-6">
+        <AnimatePresence>
+          {mobileAttention && !open && (
+            <motion.button
+              type="button"
+              onClick={() => {
+                setMobileAttention(false);
+                setAutoOpened(false);
+                setOpen(true);
+              }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.92 }}
+              animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.94 }}
+              transition={{ duration: 0.25, ease }}
+              className="flex items-center gap-1.5 rounded-full border border-cyan/50 bg-elevated/95 px-3.5 py-1.5 font-mono text-[11px] font-medium text-cyan shadow-lg shadow-cyan/15 backdrop-blur-xl"
+            >
+              <Sparkles size={12} aria-hidden />
+              Ask his AI for more!
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        <motion.button
           ref={triggerRef}
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setMobileAttention(false);
+            setAutoOpened(false);
+            setOpen((v) => !v);
+          }}
+          animate={
+            mobileAttention && !open && !reduce
+              ? {
+                  scale: [1, 1.07, 1, 1.06, 1],
+                  rotate: [0, -3, 3, -2, 0],
+                }
+              : { scale: 1, rotate: 0 }
+          }
+          transition={
+            mobileAttention && !open && !reduce
+              ? { duration: 1.1, repeat: 2, repeatDelay: 1.8, ease: "easeInOut" }
+              : { duration: 0.2 }
+          }
           aria-expanded={open}
           aria-controls={dialogId}
           aria-label={open ? "Close portfolio AI assistant" : "Open portfolio AI assistant"}
-          className="group flex items-center gap-2.5 rounded-full border border-cyan/40 bg-elevated/95 px-4 py-2.5 text-sm font-medium text-fg shadow-xl shadow-black/25 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+          className="group relative flex items-center gap-2.5 rounded-full border border-cyan/40 bg-elevated/95 px-4 py-2.5 text-sm font-medium text-fg shadow-xl shadow-black/25 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
         >
+          {mobileAttention && !open && !reduce && (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -inset-1 animate-ping rounded-full border border-cyan/50 opacity-50"
+            />
+          )}
           <span className="relative flex h-2 w-2">
             {!reduce && <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-cyan/60" />}
             <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan" />
           </span>
           <Sparkles size={15} className="text-cyan" aria-hidden />
           <span>Ask AI</span>
-        </button>
+        </motion.button>
       </div>
 
       {/* Assistant dialog */}
@@ -380,16 +478,47 @@ export function PortfolioAssistant() {
             ref={dialogRef}
             id={dialogId}
             role="dialog"
-            aria-modal="true"
+            aria-modal={!autoOpened}
             aria-labelledby={titleId}
+            onMouseEnter={() => {
+              if (autoOpened) setAutoOpened(false);
+            }}
+            onPointerDown={() => {
+              if (autoOpened) setAutoOpened(false);
+            }}
+            onFocusCapture={() => {
+              if (autoOpened) setAutoOpened(false);
+            }}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: reduce ? 0.12 : 0.24, ease }}
-            className="fixed bottom-20 right-4 z-50 flex h-[min(580px,calc(100dvh-6.5rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-line-strong bg-elevated/95 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:right-6 sm:w-[420px]"
+            className="fixed inset-x-4 bottom-20 z-50 flex h-[min(580px,calc(100dvh-6.5rem))] flex-col overflow-hidden rounded-3xl border border-line-strong bg-elevated/95 shadow-2xl shadow-black/40 backdrop-blur-2xl light:shadow-black/12 sm:inset-x-auto sm:right-6 sm:w-[420px]"
           >
             {/* Accent hairline */}
             <div aria-hidden className="h-px w-full bg-gradient-to-r from-transparent via-cyan to-transparent" />
+
+            {/* Auto-popup callout banner with 6s countdown bar */}
+            {autoOpened && (
+              <div className="relative border-b border-cyan/25 bg-cyan/10 px-5 py-2 font-mono text-[11px] text-cyan">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Sparkles size={12} aria-hidden />
+                    Ask his AI for more!
+                  </span>
+                  <span className="text-[10px] text-cyan/75">Hover to keep open</span>
+                </div>
+                {!reduce && (
+                  <motion.div
+                    aria-hidden
+                    initial={{ scaleX: 1 }}
+                    animate={{ scaleX: 0 }}
+                    transition={{ duration: 6, ease: "linear" }}
+                    className="absolute bottom-0 left-0 h-[2px] w-full origin-left bg-cyan/70"
+                  />
+                )}
+              </div>
+            )}
 
             {/* Header */}
             <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
@@ -407,7 +536,7 @@ export function PortfolioAssistant() {
                   </span>
                 </div>
                 <p className="mt-1.5 font-mono text-[10px] tracking-wide text-subtle">
-                  {activeProvider ? `Live via ${activeProvider}` : "Grounded AI"} · cites verified portfolio data only
+                  Answers from verified portfolio data only
                 </p>
               </div>
 
@@ -461,12 +590,13 @@ export function PortfolioAssistant() {
                           key={item.label}
                           type="button"
                           onClick={() => {
-                            if (item.prefillOnly) {
-                              setInput(item.prompt);
-                              inputRef.current?.focus();
-                            } else {
-                              void sendMessage(item.prompt);
-                            }
+                            setInput(item.prompt);
+                            requestAnimationFrame(() => {
+                              const el = inputRef.current;
+                              if (!el) return;
+                              el.focus();
+                              el.setSelectionRange(el.value.length, el.value.length);
+                            });
                           }}
                           className="rounded-full border border-line bg-card px-3 py-1.5 text-left text-xs text-fg transition-colors hover:border-cyan/50 hover:bg-card-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                         >
@@ -523,7 +653,7 @@ export function PortfolioAssistant() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={onTextareaKeyDown}
                   placeholder="Ask a question or paste a job description…"
-                  className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent text-[13px] leading-snug text-fg placeholder:text-subtle focus:outline-none"
+                  className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent text-[13px] leading-snug text-fg placeholder:text-subtle focus:outline-none focus-visible:outline-none"
                 />
                 {loading ? (
                   <button
@@ -539,14 +669,14 @@ export function PortfolioAssistant() {
                     type="submit"
                     disabled={!input.trim()}
                     aria-label="Send message"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan text-accent-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-muted disabled:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
                   >
                     <ArrowUp size={16} />
                   </button>
                 )}
               </div>
               <p className="mt-2 px-1 font-mono text-[10px] text-subtle">
-                Enter to send · Shift+Enter for newline · Multi-turn conversation
+                Enter to send · Shift+Enter for newline
               </p>
             </form>
           </motion.section>

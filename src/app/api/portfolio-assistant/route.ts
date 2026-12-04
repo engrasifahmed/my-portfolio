@@ -110,7 +110,7 @@ async function openChatCompletionStream(
       body: JSON.stringify({
         model: provider.model,
         stream: true,
-        temperature: 0.3,
+        temperature: 0.7,
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: [
           { role: "system", content: systemInstruction },

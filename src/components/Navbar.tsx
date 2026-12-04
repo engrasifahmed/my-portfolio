@@ -50,7 +50,7 @@ export function Navbar() {
     <header className="fixed inset-x-0 top-0 z-50">
       <div
         aria-hidden
-        className={`absolute inset-0 -z-10 bg-gradient-to-b from-bg/90 to-transparent transition-opacity duration-300 ${
+        className={`absolute inset-0 -z-10 border-b border-line/70 bg-bg/85 backdrop-blur-xl transition-opacity duration-300 ${
           scrolled ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -61,7 +61,7 @@ export function Navbar() {
         </a>
 
         {/* Floating pill */}
-        <ul className="hidden items-center gap-0.5 rounded-full border border-line bg-bg/60 p-1 backdrop-blur-xl md:flex">
+        <ul className="hidden items-center gap-0.5 rounded-full border border-line bg-elevated/80 p-1 backdrop-blur-xl light:shadow-sm md:flex">
           {navLinks.map((l) => {
             const Icon = icons[l.href] ?? LayoutGrid;
             const isActive = active === l.href.slice(1);

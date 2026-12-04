@@ -8,6 +8,7 @@ import { Experience } from "@/components/sections/Experience";
 import { Contact } from "@/components/sections/Contact";
 import { GenomeRail } from "@/components/ui/GenomeRail";
 import { SequenceStrip } from "@/components/ui/SequenceStrip";
+import { BioBackdrop } from "@/components/ui/BioBackdrop";
 import { PortfolioAssistant } from "@/components/PortfolioAssistant";
 
 export default function Home() {
@@ -19,6 +20,7 @@ export default function Home() {
       >
         Skip to content
       </a>
+      <BioBackdrop />
       <Navbar />
       <GenomeRail />
       <main id="main" className="overflow-x-clip">

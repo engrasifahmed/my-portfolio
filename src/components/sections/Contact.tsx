@@ -100,7 +100,7 @@ export function Contact() {
                 ))}
               </ul>
             </div>
-            <ul className="flex flex-wrap gap-3" aria-label="Social links">
+            <ul className="flex flex-wrap gap-2" aria-label="Social links">
               {socials.map((s) => (
                 <li key={s.kind}>
                   <CircleBadge

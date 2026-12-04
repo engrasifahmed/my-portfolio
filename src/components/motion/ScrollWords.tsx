@@ -45,7 +45,7 @@ function Word({
   range: [number, number];
   accent: boolean;
 }) {
-  const opacity = useTransform(progress, range, [0.18, 1]);
+  const opacity = useTransform(progress, range, [0.28, 1]);
   return (
     <>
       <motion.span style={{ opacity }} className={accent ? "text-cyan" : undefined}>
