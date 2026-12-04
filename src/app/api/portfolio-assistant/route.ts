@@ -1,5 +1,6 @@
 import { buildPortfolioSystemInstruction } from "@/lib/portfolioContext";
 import { checkRateLimit, validateOrigin } from "@/lib/rateLimit";
+import { styleForTurn, type TurnStyle } from "@/lib/toneSkill";
 
 const MAX_BODY_BYTES = 24_000;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -81,6 +82,7 @@ async function openChatCompletionStream(
   systemInstruction: string,
   history: HistoryTurn[],
   message: string,
+  style: TurnStyle,
   signal: AbortSignal,
 ): Promise<ReadableStream<Uint8Array>> {
   const endpoint =
@@ -110,7 +112,7 @@ async function openChatCompletionStream(
       body: JSON.stringify({
         model: provider.model,
         stream: true,
-        temperature: 0.7,
+        temperature: style.temperature,
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: [
           { role: "system", content: systemInstruction },
@@ -134,7 +136,7 @@ async function openChatCompletionStream(
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      controller.enqueue(ndjsonLine({ type: "meta", provider: provider.id, model: provider.model }));
+      controller.enqueue(ndjsonLine({ type: "meta", provider: provider.id, model: provider.model, tone: style.read.tone }));
       const reader = upstreamBody.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -238,7 +240,9 @@ export async function POST(request: Request) {
   }
 
   const history = parseHistory(body.history);
-  const systemInstruction = buildPortfolioSystemInstruction();
+  // Tone skill: read the visitor's tone and add a style directive for this reply only.
+  const style = styleForTurn(rawMessage, history);
+  const systemInstruction = [buildPortfolioSystemInstruction(), style.directive].join("\n\n");
 
   let lastError: unknown = null;
   for (const provider of providers) {
@@ -248,6 +252,7 @@ export async function POST(request: Request) {
         systemInstruction,
         history,
         rawMessage,
+        style,
         request.signal,
       );
 
