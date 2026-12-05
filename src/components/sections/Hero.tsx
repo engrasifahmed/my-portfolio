@@ -34,7 +34,7 @@ export function Hero() {
       ref={ref}
       id="top"
       aria-labelledby="hero-title"
-      className="relative h-[100svh] min-h-[620px] overflow-hidden"
+      className="relative h-[max(100svh,calc(530px_+_min(36svh,300px,68vw)))] min-h-[620px] overflow-hidden md:h-[100svh]"
     >
       <h1 id="hero-title" className="sr-only">
         {profile.name}, {profile.headline}
@@ -66,7 +66,7 @@ export function Hero() {
         <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-bg/80 to-transparent" />
 
         {/* Name marquee */}
-        <div className="absolute inset-x-0 top-1/2 -translate-y-[60%]">
+        <div className="absolute inset-x-0 top-[calc(192px_+_min(36svh,300px,68vw))] md:top-1/2 md:-translate-y-[60%]">
           <NameMarquee text={profile.name} />
         </div>
 
@@ -76,7 +76,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5, duration: 0.7, ease }}
-          className="absolute left-4 top-24 z-10 inline-flex max-w-[calc(100%-2rem)] items-start gap-2.5 rounded-2xl border border-cyan/30 bg-bg/60 px-3.5 py-2 text-xs leading-snug text-fg backdrop-blur-md transition-colors hover:border-cyan/70 sm:left-6 sm:max-w-md md:top-28"
+          className="absolute left-4 top-[84px] z-10 inline-flex max-w-[calc(100%-2rem)] items-start gap-2.5 rounded-2xl border border-cyan/30 bg-bg/60 px-3.5 py-2 text-xs leading-snug text-fg backdrop-blur-md transition-colors hover:border-cyan/70 sm:left-6 sm:max-w-md md:top-28"
         >
           <span className="relative mt-1 flex h-2 w-2 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-pulse-dot rounded-full bg-cyan/60" />
@@ -166,7 +166,7 @@ function HeroBackdrop() {
       </div>
 
       {/* Light theme: a full-colour portrait framed as a "cell" with a slowly turning orbit ring. */}
-      <div className="absolute left-1/2 top-[23%] hidden aspect-square w-[min(42vh,380px,74vw)] -translate-x-1/2 md:top-[max(210px,24%)] light:block">
+      <div className="absolute left-1/2 top-[176px] hidden aspect-square w-[min(36svh,300px,68vw)] -translate-x-1/2 md:top-[max(210px,24%)] md:w-[min(42vh,380px,74vw)] light:block">
         <svg
           aria-hidden
           viewBox="0 0 100 100"
@@ -246,7 +246,7 @@ function NameMarquee({ text }: { text: string }) {
       initial={{ opacity: 0, y: 40 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.15, duration: 1.1, ease }}
-      className="relative select-none text-[clamp(5rem,19vw,17rem)] font-semibold leading-none tracking-[-0.05em]"
+      className="relative select-none text-[clamp(2.75rem,14vw,5rem)] font-semibold leading-none tracking-[-0.05em] md:text-[clamp(5rem,19vw,17rem)]"
     >
       {row("text-cyan/90")}
       <div className="absolute inset-0 [&_span]:shine-text [&_span]:animate-glint">{row("")}</div>

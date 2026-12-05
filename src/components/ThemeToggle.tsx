@@ -11,7 +11,7 @@ const subscribe = (cb: () => void) => {
   return () => obs.disconnect();
 };
 const getSnapshot = () => document.documentElement.classList.contains("light");
-const getServerSnapshot = () => false;
+const getServerSnapshot = () => true; // light is the default theme
 
 export function ThemeToggle() {
   const isLight = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);

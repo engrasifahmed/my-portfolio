@@ -56,13 +56,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#070809" },
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f6" },
+    // Matches the default light theme (the toggle can't change this tag).
+    { color: "#f6f7f6" },
   ],
 };
 
 // Applies the saved theme before paint to avoid a flash. Dark is the default.
-const themeScript = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light')}catch(e){}`;
+// Light is the default (server-rendered). Before first paint, switch to dark only for visitors who chose it.
+const themeScript = `try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.remove('light')}catch(e){}`;
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -108,7 +109,7 @@ const safeJsonLd = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geist.variable} ${geistMono.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`light ${geist.variable} ${geistMono.variable} antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd }} />

@@ -226,16 +226,18 @@ export const projects: Project[] = [
   {
     index: "02",
     title: "LoRa-Based Pilgrim Health & Location Monitoring with Edge AI",
-    subtitle: "Final year project · team of 3 · software & ML lead",
+    subtitle: "Final year project · team of 3 · team lead, all software",
+    // Facts from C:\FYP\03_Planning\DECISION_LOG.md (last updated 29 Nov 2026). The BLE waist hub was
+    // dropped; heat risk is now ECTemp + PSI rules (XGBoost in shadow), not Random Forest.
     summary:
-      "Offline-first wearable-to-cloud safety pipeline: BLE wristband sensors → ESP32 waist hub → LoRa → Raspberry Pi gateway → Supabase, secured with AES-128 encryption.",
+      "Offline-first safety system for Hajj crowds: a wrist node per pilgrim (ESP32-S3, GNSS, heart-rate and motion sensors) talks over encrypted two-way LoRa to a Raspberry Pi gateway carried by the group leader.",
     points: [
-      "On-device TinyML fall detection running on ESP32 (trained on SisFall dataset).",
-      "Random Forest heatstroke risk predictor running on the Raspberry Pi gateway.",
+      "On-wrist INT8 TinyML fall detection (trained on SisFall and FallAllD), with an \u201cI'm OK\u201d cancel window and an SOS button.",
+      "Gateway: heat-strain risk screening with a 10-minute forecast, geofence alerts and a dashboard that works with no Internet; Telegram/SMS alerts and Supabase sync when online.",
     ],
-    stack: ["ESP32", "TinyML", "Raspberry Pi", "Random Forest", "LoRa", "BLE", "Supabase", "AES-128"],
+    stack: ["ESP32-S3", "LoRa", "TinyML", "Raspberry Pi", "Python", "MQTT", "React", "Supabase", "AES-128-GCM"],
     status: "In Development",
-    // TODO(confirm): verify https://github.com/engrasifahmed/LoRa-Based-Pilgrim-Health-and-Location-Monitoring-System-with-Edge-AI is public before linking.
+    // No repo link: the repository is private (checked 5 Dec 2026).
     visual: "iot",
   },
   {

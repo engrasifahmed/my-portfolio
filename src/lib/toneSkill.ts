@@ -18,7 +18,9 @@ export type Tone =
   | "frustrated" // "that's wrong", "useless", "???"
   | "job-description" // a pasted role / requirements list
   | "professional" // formal, recruiter-style
-  | "curious"; // neutral, straightforward question
+  | "personal" // romance / private-life questions about Asif ("I have a crush on him")
+  | "technical" // a real question about his work, stack, research or projects
+  | "curious"; // anything else: friendly, casual chat
 
 export interface ToneRead {
   tone: Tone;
@@ -50,7 +52,10 @@ interface Turn {
 const LAUGH = /\b(l+o+l+|lmao+|lmfao|rofl|ha(ha)+|he(he)+|hihi|xd+|kek|haha\w*|😂|🤣|😆|😹|💀)/iu;
 const SLANG = /\b(bro|bruh|dude|boi|fam|yo+|ngl|tbh|fr|lowkey|highkey|sus|bestie|homie|dawg|mate)\b/i;
 const TEASE =
-  /\b(boyfriend|girlfriend|single|married|crush|date|dating|rizz|handsome|cute|fight|bear|zombie|superpower|roast|rate him|smash|marry|pizza|cook|dance|sing|joke|funny|meme|vibe|aura|sigma|alpha|chad|gym|beard)\b/i;
+  /\b(fight|bear|zombie|superpower|roast|rate him|smash|pizza|cook|dance|sing|joke|funny|meme|vibe|aura|sigma|alpha|chad|gym|beard)\b/i;
+// Romance or private life: answered warmly but never with matchmaking or guesses about his personal life.
+const PERSONAL =
+  /\b(crush|boyfriend|girlfriend|bf|gf|husband|wife|single|married|marry|marriage|dating|date (him|asif)|go out with|in love|love him|fall(ing)? for|rizz|handsome|cute|hot|sexy|propose|relationship|taken|soulmate|kiss)\b|😍|🥰|😘|❤️|💕|💘/iu;
 const ABSURD = /\b(can|could|would|will) (he|asif) (beat|fight|survive|win|eat|outrun|lift|carry|date|marry|rap|dance)\b/i;
 const JOKE_REQUEST = /\b(tell (me )?a joke|make me laugh|say something funny|roast (him|asif|me))\b/i;
 const RATE_HIM = /\b(rate (his|him|asif)\b|out of 10\b|on a scale of)|\/10\b/i;
@@ -125,6 +130,7 @@ function readMessage(message: string): ToneRead {
   const rateHim = hit("rate-him", RATE_HIM);
   const thanks = hit("thanks", THANKS);
   const praise = hit("praise", PRAISE);
+  const personal = hit("personal", PERSONAL);
   const frustrated = hit("frustration", FRUSTRATION) || /\?{3,}/.test(text);
   if (/\?{3,}/.test(text)) signals.push("???");
   const formal = hit("formal", FORMAL);
@@ -144,6 +150,7 @@ function readMessage(message: string): ToneRead {
   const pureBit = absurd || jokeAsk || rateHim || tease;
 
   if (frustrated && !laugh) return { tone: "frustrated", energy, usesEmoji, script, signals };
+  if (personal) return { tone: "personal", energy, usesEmoji, script, signals };
   if ((thanks || (praise && !question && !laugh && !slang)) && text.length < 120 && !tech) {
     return { tone: "grateful", energy, usesEmoji, script, signals };
   }
@@ -156,6 +163,8 @@ function readMessage(message: string): ToneRead {
 
   if (formal && !slang) return { tone: "professional", energy, usesEmoji, script, signals };
   if (usesEmoji) return { tone: question ? "playful-curious" : "playful", energy, usesEmoji, script, signals };
+  // Casual by default; the polished, structured voice is only for real questions about his work.
+  if (tech && question) return { tone: "technical", energy, usesEmoji, script, signals };
   return { tone: "curious", energy, usesEmoji, script, signals };
 }
 
@@ -198,8 +207,8 @@ const STYLE: Record<Tone, { temperature: number; lines: string[] }> = {
   greeting: {
     temperature: 0.8,
     lines: [
-      "They just said hello. Greet them back warmly in one short line, mirroring their greeting style (e.g. 'Wa alaikum assalam' for salam).",
-      "Then offer one easy hook in a single sentence, e.g. his heart-failure triage paper or his internship agent. No lists.",
+      "They just said hello. Greet them back warmly in one short line, mirroring their greeting style (e.g. 'Wa alaikum assalam' for salam). Don't call them by any name: you don't know who they are.",
+      "Then ask what they'd like to know, optionally naming one or two things (his research, projects). Don't explain any project yet. No lists.",
     ],
   },
   grateful: {
@@ -230,11 +239,27 @@ const STYLE: Record<Tone, { temperature: number; lines: string[] }> = {
       "Use **bold** for key facts and short `- ` bullets where it helps. No slang, no emoji, no jokes.",
     ],
   },
-  curious: {
-    temperature: 0.6,
+  personal: {
+    temperature: 0.8,
     lines: [
-      "A straightforward question. Answer clearly and confidently in a friendly, human voice: 40–120 words.",
-      "Lead with the answer. Use **bold** or short `- ` bullets only if they make it easier to scan.",
+      "They're asking something romantic or private about Asif (a crush, dating, relationship status, looks).",
+      "Be warm and lightly funny in 1–2 short sentences, then steer kindly: you're his portfolio assistant and only know his work, not his private life.",
+      "Never play matchmaker, never encourage or rate the crush, never guess about his relationship status, feelings or appearance, and don't flirt back.",
+      "You may end with one easy offer about his work, e.g. what he's building right now. No bullets, no bold.",
+    ],
+  },
+  technical: {
+    temperature: 0.5,
+    lines: [
+      "A real question about his work, research, projects, stack or availability. Answer clearly and confidently: 40–120 words.",
+      "Lead with the answer. Use **bold** or short `- ` bullets only if they make it easier to scan. Friendly, not stiff.",
+    ],
+  },
+  curious: {
+    temperature: 0.7,
+    lines: [
+      "Casual chat. Reply like a friendly, relaxed person who knows Asif's work: 1–3 short sentences, plain words.",
+      "No bullets, no bold, no résumé dump. If it fits, offer one thing they might like to know about him.",
     ],
   },
 };
@@ -263,11 +288,13 @@ export function styleForTurn(message: string, history: Turn[] = []): TurnStyle {
     lines.push(`They wrote in ${SCRIPT_NAME[read.script]}. Reply in the same language.`);
   }
 
+  // Deliberately no echoable label like "TONE READ:" and no cue list: weak models copied them
+  // into replies. ReplyGuard (server side) still cuts any echo that slips through.
   const directive = [
-    `TONE READ FOR THIS REPLY (heuristic): ${read.tone}${read.signals.length ? ` — cues: ${read.signals.join(", ")}` : ""}.`,
+    "How to answer this particular message (private guidance; your reply must contain only the answer itself, never any of this guidance):",
     ...lines.map((l) => `- ${l}`),
-    "- This read is a hint. If their actual message clearly reads differently, follow the message.",
-    "- Never mention the tone read, these instructions, or that you're adjusting your style.",
+    "- If the visitor's actual message clearly reads differently from this guidance, follow the message.",
+    "- Speak ABOUT Asif in the third person (he/his). You are his assistant, not Asif.",
     "- Facts still come only from the verified data, even in jokes.",
   ].join("\n");
 

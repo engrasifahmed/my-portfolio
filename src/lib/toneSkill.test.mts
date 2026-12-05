@@ -9,9 +9,7 @@ const tone = (msg: string, history: { role: "user" | "assistant"; content: strin
 
 test("jokes and banter read as playful", () => {
   assert.equal(tone("can he fight a bear? 😂"), "playful");
-  assert.equal(tone("hay boi! how is Asif as a boyfriend huh?"), "playful");
   assert.equal(tone("tell me a joke about him"), "playful");
-  assert.equal(tone("lmaooo is he single"), "playful");
   assert.equal(tone("would asif survive a zombie apocalypse"), "playful");
 });
 
@@ -53,8 +51,11 @@ test("greetings, thanks and frustration", () => {
 
 test("formal and neutral questions", () => {
   assert.equal(tone("Dear Asif, we are hiring ML interns. Could you share your availability?"), "professional");
-  assert.equal(tone("What models did he use in the heart failure paper?"), "curious");
-  assert.equal(tone("Explain how the internship agent avoids invented CV claims."), "curious");
+  assert.equal(tone("What models did he use in the heart failure paper?"), "technical");
+  assert.equal(tone("Explain how the internship agent avoids invented CV claims."), "technical");
+  // Casual chat that is not about his work stays casual.
+  assert.equal(tone("who is asif"), "curious");
+  assert.equal(tone("what's the meaning of life"), "curious");
 });
 
 test("a pasted job description", () => {
@@ -90,6 +91,27 @@ test("directive and temperature follow the tone", () => {
   for (const msg of ["hi", "lol", "What's his stack?", "this is useless"]) {
     const d = styleForTurn(msg).directive;
     assert.match(d, /Facts still come only from the verified data/);
-    assert.match(d, /Never mention the tone read/);
+    assert.match(d, /never any of this guidance/);
+  }
+});
+
+test("romance and private-life questions read as personal", () => {
+  assert.equal(tone("I have a crush on him 😍 how will he be as a boyfriend? 😭"), "personal");
+  assert.equal(tone("hay boi! how is Asif as a boyfriend huh?"), "personal");
+  assert.equal(tone("lmaooo is he single"), "personal");
+  assert.equal(tone("is he married?"), "personal");
+  assert.equal(tone("he's so handsome 🥰"), "personal");
+  const d = styleForTurn("I have a crush on him 😍 how will he be as a boyfriend? 😭").directive;
+  assert.match(d, /Never play matchmaker/);
+  assert.match(d, /only know his work/);
+});
+
+test("the style note has no echoable label and enforces third person", () => {
+  for (const msg of ["hi", "can he fight a bear lol", "What's his stack?", "I have a crush on him"]) {
+    const d = styleForTurn(msg).directive;
+    assert.doesNotMatch(d, /tone\s*read/i);
+    assert.doesNotMatch(d, /cues?:/i);
+    assert.match(d, /third person/);
+    assert.match(d, /never any of this guidance/);
   }
 });

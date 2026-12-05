@@ -59,14 +59,14 @@ function Portal() {
   );
 }
 
-/* LoRa Pilgrim Edge AI: BLE wristband → ESP32 TinyML → LoRa → RPi RF → Supabase */
+/* LoRa Pilgrim Edge AI: wrist node (ESP32-S3, TinyML) → encrypted LoRa → Pi gateway → offline dashboard */
 function IotEdge() {
   const nodes = [
-    { x: 20, y: 28, t: "BLE Wristband", s: "vitals + motion" },
-    { x: 20, y: 108, t: "ESP32 Hub", s: "TinyML fall detect" },
-    { x: 20, y: 188, t: "LoRa Link", s: "AES-128 encrypted" },
-    { x: 198, y: 148, t: "Raspberry Pi", s: "RF heatstroke AI" },
-    { x: 198, y: 60, t: "Supabase", s: "offline-first UI" },
+    { x: 20, y: 28, t: "Wrist node", s: "ESP32-S3 + GNSS" },
+    { x: 20, y: 108, t: "TinyML on wrist", s: "INT8 fall detection" },
+    { x: 20, y: 188, t: "LoRa link", s: "AES-128-GCM, 2-way" },
+    { x: 198, y: 148, t: "Pi gateway", s: "heat-strain risk" },
+    { x: 198, y: 60, t: "Offline dashboard", s: "Supabase when online" },
   ];
   const path = "M92 62 V108 M92 142 V188 M164 205 H270 V182 M270 148 V94";
   return (

@@ -1,6 +1,7 @@
 import { buildPortfolioSystemInstruction } from "@/lib/portfolioContext";
 import { checkRateLimit, validateOrigin } from "@/lib/rateLimit";
 import { styleForTurn, type TurnStyle } from "@/lib/toneSkill";
+import { ReplyGuard } from "@/lib/replyGuard";
 
 const MAX_BODY_BYTES = 24_000;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -8,6 +9,9 @@ const MAX_HISTORY_TURNS = 8;
 const MAX_HISTORY_ITEM_LENGTH = 2000;
 const MAX_OUTPUT_TOKENS = 2048;
 const PROVIDER_CONNECT_TIMEOUT_MS = 12_000;
+const GROQ_PRIMARY = "openai/gpt-oss-120b";
+const GROQ_FALLBACK = "openai/gpt-oss-20b";
+const OPENROUTER_PINNED = "google/gemma-4-31b-it:free";
 
 interface HistoryTurn {
   role: "user" | "assistant";
@@ -50,30 +54,30 @@ function parseHistory(raw: unknown): HistoryTurn[] {
 
 /**
  * Builds an ordered list of configured free-tier AI providers:
- * 1. OpenRouter (Primary — defaults to openrouter/free)
- * 2. Groq (Backup — llama-3.3-70b-versatile, then llama-3.1-8b-instant fallback)
+ * 1. Groq openai/gpt-oss-120b (primary)
+ * 2. OpenRouter, pinned to one capable free model (OPENROUTER_MODEL overrides it)
+ * 3. Groq openai/gpt-oss-20b
+ * 4. OpenRouter openrouter/free (last resort: a random free model, weakest instruction following)
+ * Groq retired the Llama 3.x models in 2026; check https://api.groq.com/openai/v1/models before changing.
  */
 function resolveProviderChain(): ProviderSpec[] {
+  // Order matters: "openrouter/free" routes each request to a random free model, and the weaker
+  // ones ignore instructions (spoke as Asif, echoed the style note). Groq's gpt-oss-120b is one
+  // consistent, capable model, so it answers first; the others are fallbacks only.
   const chain: ProviderSpec[] = [];
-
-  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (openRouterKey) {
-    chain.push({
-      id: "openrouter",
-      model: process.env.OPENROUTER_MODEL?.trim() || "openrouter/free",
-      apiKey: openRouterKey,
-    });
-  }
-
   const groqKey = process.env.GROQ_API_KEY?.trim();
-  if (groqKey) {
-    const primaryGroqModel = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
-    chain.push({ id: "groq", model: primaryGroqModel, apiKey: groqKey });
-    if (primaryGroqModel !== "llama-3.1-8b-instant") {
-      chain.push({ id: "groq", model: "llama-3.1-8b-instant", apiKey: groqKey });
-    }
-  }
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  const primaryGroqModel = process.env.GROQ_MODEL?.trim() || GROQ_PRIMARY;
 
+  if (groqKey) chain.push({ id: "groq", model: primaryGroqModel, apiKey: groqKey });
+  const pinnedOpenRouterModel = process.env.OPENROUTER_MODEL?.trim() || OPENROUTER_PINNED;
+  if (openRouterKey) chain.push({ id: "openrouter", model: pinnedOpenRouterModel, apiKey: openRouterKey });
+  if (groqKey && primaryGroqModel !== GROQ_FALLBACK) {
+    chain.push({ id: "groq", model: GROQ_FALLBACK, apiKey: groqKey });
+  }
+  if (openRouterKey && pinnedOpenRouterModel !== "openrouter/free") {
+    chain.push({ id: "openrouter", model: "openrouter/free", apiKey: openRouterKey });
+  }
   return chain;
 }
 
@@ -114,6 +118,8 @@ async function openChatCompletionStream(
         stream: true,
         temperature: style.temperature,
         max_tokens: MAX_OUTPUT_TOKENS,
+        // gpt-oss models reason before answering; keep it short so chat replies stay snappy.
+        ...(provider.model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
         messages: [
           { role: "system", content: systemInstruction },
           ...history,
@@ -139,11 +145,13 @@ async function openChatCompletionStream(
       controller.enqueue(ndjsonLine({ type: "meta", provider: provider.id, model: provider.model, tone: style.read.tone }));
       const reader = upstreamBody.getReader();
       const decoder = new TextDecoder();
+      // Drops any echo of the hidden style note / prompt before it reaches the visitor.
+      const guard = new ReplyGuard();
       let buffer = "";
 
       try {
         while (true) {
-          if (signal.aborted) break;
+          if (signal.aborted || guard.leaked) break;
           const { done, value } = await reader.read();
           if (done) break;
 
@@ -162,14 +170,18 @@ async function openChatCompletionStream(
                 choices?: Array<{ delta?: { content?: string } }>;
               };
               const text = parsed.choices?.[0]?.delta?.content ?? "";
-              if (text) {
-                controller.enqueue(ndjsonLine({ type: "delta", text }));
+              const safe = text ? guard.push(text) : "";
+              if (safe) {
+                controller.enqueue(ndjsonLine({ type: "delta", text: safe }));
               }
             } catch {
               /* ignore keep-alive or partial SSE chunks */
             }
           }
         }
+        const rest = guard.flush();
+        if (rest) controller.enqueue(ndjsonLine({ type: "delta", text: rest }));
+        if (guard.leaked) console.warn(`[portfolio-assistant] ${provider.id}:${provider.model} echoed hidden instructions; trimmed.`);
         controller.enqueue(ndjsonLine({ type: "done" }));
         controller.close();
       } catch (err) {
@@ -183,6 +195,38 @@ async function openChatCompletionStream(
       } finally {
         reader.releaseLock();
       }
+    },
+  });
+}
+
+/**
+ * Reads our NDJSON stream until the first visible text arrives. Returns a stream that replays
+ * what was read and then the rest, or null if the provider ended (or errored) without any text,
+ * so the caller can try the next provider instead of showing the visitor an empty bubble.
+ */
+async function primeStream(stream: ReadableStream<Uint8Array>): Promise<ReadableStream<Uint8Array> | null> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  const seen: Uint8Array[] = [];
+  let text = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return null;
+    seen.push(value);
+    text += decoder.decode(value, { stream: true });
+    if (text.includes('{"type":"delta"')) break;
+  }
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of seen) controller.enqueue(chunk);
+    },
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
     },
   });
 }
@@ -247,7 +291,7 @@ export async function POST(request: Request) {
   let lastError: unknown = null;
   for (const provider of providers) {
     try {
-      const stream = await openChatCompletionStream(
+      const raw = await openChatCompletionStream(
         provider,
         systemInstruction,
         history,
@@ -255,6 +299,8 @@ export async function POST(request: Request) {
         style,
         request.signal,
       );
+      const stream = await primeStream(raw);
+      if (!stream) throw new Error(`${provider.id}:${provider.model} returned no text`);
 
       return new Response(stream, {
         headers: {
