@@ -97,6 +97,7 @@ export function Navbar() {
           <ThemeToggle />
           <a
             href={profile.resumeUrl}
+            download="Asif_Ahmed_CV.pdf"
             target="_blank"
             rel="noreferrer"
             className="group hidden items-center gap-1.5 rounded-full bg-cyan px-4 py-2 text-sm font-semibold text-accent-ink shadow-[0_0_24px_-6px_var(--cyan)] transition-transform hover:-translate-y-0.5 sm:inline-flex"
@@ -146,6 +147,7 @@ export function Navbar() {
               <li className="p-2">
                 <a
                   href={profile.resumeUrl}
+                  download="Asif_Ahmed_CV.pdf"
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center justify-center gap-1.5 rounded-full bg-cyan px-4 py-2.5 text-sm font-semibold text-accent-ink"
