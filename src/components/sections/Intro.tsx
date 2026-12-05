@@ -29,7 +29,6 @@ export function Intro() {
             </a>
             <a
               href={profile.resumeUrl}
-              download="Asif_Ahmed_CV.pdf"
               target="_blank"
               rel="noreferrer"
               className="group inline-flex items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-cyan/60"
