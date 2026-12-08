@@ -19,6 +19,9 @@ interface RateLimitOptions {
 const DEFAULT_LIMIT = 15;
 const DEFAULT_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_TRACKED_KEYS = 2000;
+const DEFAULT_DAILY_CAP = 500;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const UPSTASH_TIMEOUT_MS = 2000;
 
 const memoryStore = new Map<string, number[]>();
 
@@ -55,7 +58,8 @@ export function validateOrigin(request: Request): boolean {
   }
 
   const allowedHosts = new Set<string>();
-  const requestHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  // Host only: X-Forwarded-Host can be set by the caller on hosts that don't overwrite it.
+  const requestHost = request.headers.get("host");
   if (requestHost) allowedHosts.add(requestHost.toLowerCase());
 
   if (process.env.NEXT_PUBLIC_SITE_URL) {
@@ -96,6 +100,7 @@ async function checkUpstashRateLimit(
         ["EXPIRE", redisKey, windowSec],
       ]),
       cache: "no-store",
+      signal: AbortSignal.timeout(UPSTASH_TIMEOUT_MS),
     });
 
     if (!res.ok) return null;
@@ -115,28 +120,33 @@ async function checkUpstashRateLimit(
   }
 }
 
+/** Re-inserts the key so the Map stays ordered from least to most recently used. */
+function remember(key: string, timestamps: number[]) {
+  memoryStore.delete(key);
+  memoryStore.set(key, timestamps);
+}
+
 function checkMemoryRateLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   const cutoff = now - windowMs;
 
-  if (memoryStore.size > MAX_TRACKED_KEYS) {
-    for (const [k, timestamps] of memoryStore) {
-      const fresh = timestamps.filter((t) => t > cutoff);
-      if (fresh.length === 0) memoryStore.delete(k);
-      else memoryStore.set(k, fresh);
-    }
+  // Bounded memory: drop the least recently used keys first.
+  while (memoryStore.size > MAX_TRACKED_KEYS) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryStore.delete(oldestKey);
   }
 
   const existing = (memoryStore.get(key) ?? []).filter((t) => t > cutoff);
   if (existing.length >= limit) {
     const oldest = existing[0] ?? now;
     const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
-    memoryStore.set(key, existing);
+    remember(key, existing);
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }
 
   existing.push(now);
-  memoryStore.set(key, existing);
+  remember(key, existing);
   return {
     allowed: true,
     remaining: Math.max(0, limit - existing.length),
@@ -154,8 +164,22 @@ export async function checkRateLimit(
   const ip = getClientIp(request);
   const key = `rl:${namespace}:${ip}`;
 
+  return consume(key, limit, windowMs);
+}
+
+async function consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
   const distributed = await checkUpstashRateLimit(key, limit, Math.ceil(windowMs / 1000));
   if (distributed) return distributed;
 
   return checkMemoryRateLimit(key, limit, windowMs);
+}
+
+/**
+ * Cap on requests per day from all visitors together (ASSISTANT_DAILY_LIMIT, default 500).
+ * Site-wide only when Upstash is configured; otherwise each server instance counts its own.
+ */
+export async function checkDailyCap(namespace: string): Promise<RateLimitResult> {
+  const configured = Number(process.env.ASSISTANT_DAILY_LIMIT);
+  const limit = Number.isInteger(configured) && configured > 0 ? configured : DEFAULT_DAILY_CAP;
+  return consume(`rl:${namespace}:all-visitors`, limit, DAY_MS);
 }
