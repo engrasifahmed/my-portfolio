@@ -1,7 +1,11 @@
 import { buildPortfolioSystemInstruction } from "@/lib/portfolioContext";
-import { checkRateLimit, validateOrigin } from "@/lib/rateLimit";
+import { checkDailyCap, checkRateLimit, validateOrigin } from "@/lib/rateLimit";
 import { styleForTurn, type TurnStyle } from "@/lib/toneSkill";
 import { ReplyGuard } from "@/lib/replyGuard";
+import { readBodyWithLimit } from "@/lib/readBody";
+
+// Hard stop for the whole function; REQUEST_DEADLINE_MS ends the work a little earlier.
+export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 24_000;
 const MAX_MESSAGE_LENGTH = 4000;
@@ -9,6 +13,12 @@ const MAX_HISTORY_TURNS = 8;
 const MAX_HISTORY_ITEM_LENGTH = 2000;
 const MAX_OUTPUT_TOKENS = 2048;
 const PROVIDER_CONNECT_TIMEOUT_MS = 12_000;
+/** Longest silence allowed between two chunks from a provider. */
+const PROVIDER_IDLE_TIMEOUT_MS = 15_000;
+/** Total time for one visitor request, across all provider fallbacks. */
+const REQUEST_DEADLINE_MS = 55_000;
+/** Shown when a reply was nothing but echoed instructions. */
+const LEAK_REPLY = "I'll keep my own instructions to myself, but ask me anything about Asif's research, projects or availability.";
 const GROQ_PRIMARY = "openai/gpt-oss-120b";
 const GROQ_FALLBACK = "openai/gpt-oss-20b";
 const OPENROUTER_PINNED = "google/gemma-4-31b-it:free";
@@ -103,10 +113,18 @@ async function openChatCompletionStream(
     headers["X-Title"] = "Asif Ahmed Portfolio Assistant";
   }
 
-  const timeoutController = new AbortController();
-  const timer = setTimeout(() => timeoutController.abort(), PROVIDER_CONNECT_TIMEOUT_MS);
-  const onParentAbort = () => timeoutController.abort();
-  signal.addEventListener("abort", onParentAbort, { once: true });
+  signal.throwIfAborted();
+
+  // One controller covers the whole upstream call, so a visitor leaving, a stalled provider or the
+  // request deadline all stop generation instead of letting it burn quota in the background.
+  const upstreamAbort = new AbortController();
+  const abortUpstream = () => upstreamAbort.abort();
+  let timer = setTimeout(abortUpstream, PROVIDER_CONNECT_TIMEOUT_MS);
+  signal.addEventListener("abort", abortUpstream, { once: true });
+  const cleanup = () => {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abortUpstream);
+  };
 
   let upstream: Response;
   try {
@@ -126,33 +144,39 @@ async function openChatCompletionStream(
           { role: "user", content: message },
         ],
       }),
-      signal: timeoutController.signal,
+      signal: upstreamAbort.signal,
     });
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener("abort", onParentAbort);
+  } catch (err) {
+    cleanup();
+    throw err;
   }
 
   if (!upstream.ok || !upstream.body) {
     const errText = await upstream.text().catch(() => "");
+    cleanup();
     throw new Error(`${provider.id}:${provider.model} HTTP ${upstream.status} ${errText.slice(0, 160)}`);
   }
 
-  const upstreamBody = upstream.body;
+  const reader = upstream.body.getReader();
+  upstreamAbort.signal.addEventListener("abort", () => void reader.cancel().catch(() => {}), { once: true });
+  let visitorLeft = false;
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      controller.enqueue(ndjsonLine({ type: "meta", provider: provider.id, model: provider.model, tone: style.read.tone }));
-      const reader = upstreamBody.getReader();
       const decoder = new TextDecoder();
       // Drops any echo of the hidden style note / prompt before it reaches the visitor.
       const guard = new ReplyGuard();
       let buffer = "";
+      let sentText = false;
 
       try {
         while (true) {
-          if (signal.aborted || guard.leaked) break;
+          if (guard.leaked) break;
+          clearTimeout(timer);
+          timer = setTimeout(abortUpstream, PROVIDER_IDLE_TIMEOUT_MS);
           const { done, value } = await reader.read();
+          // Cancelling the reader ends the read with done=true, so check for an abort first.
+          if (upstreamAbort.signal.aborted) throw new Error("upstream timed out or was cancelled");
           if (done) break;
 
           buffer += decoder.decode(value, { stream: true });
@@ -172,6 +196,7 @@ async function openChatCompletionStream(
               const text = parsed.choices?.[0]?.delta?.content ?? "";
               const safe = text ? guard.push(text) : "";
               if (safe) {
+                sentText = true;
                 controller.enqueue(ndjsonLine({ type: "delta", text: safe }));
               }
             } catch {
@@ -181,11 +206,14 @@ async function openChatCompletionStream(
         }
         const rest = guard.flush();
         if (rest) controller.enqueue(ndjsonLine({ type: "delta", text: rest }));
+        // Answer here rather than returning nothing, which would retry the leak on every fallback.
+        else if (guard.leaked && !sentText) controller.enqueue(ndjsonLine({ type: "delta", text: LEAK_REPLY }));
         if (guard.leaked) console.warn(`[portfolio-assistant] ${provider.id}:${provider.model} echoed hidden instructions; trimmed.`);
         controller.enqueue(ndjsonLine({ type: "done" }));
         controller.close();
       } catch (err) {
-        if (!signal.aborted) {
+        if (visitorLeft) return;
+        if (!signal.aborted || signal.reason?.name === "TimeoutError") {
           console.error(`[portfolio-assistant] ${provider.id} stream error:`, err);
           controller.enqueue(
             ndjsonLine({ type: "error", message: "The response stream was interrupted. Please try again." }),
@@ -193,8 +221,13 @@ async function openChatCompletionStream(
         }
         controller.close();
       } finally {
-        reader.releaseLock();
+        cleanup();
+        abortUpstream(); // no-op after a complete reply; stops generation after a cut or an error
       }
+    },
+    cancel() {
+      visitorLeft = true;
+      abortUpstream();
     },
   });
 }
@@ -256,18 +289,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > MAX_BODY_BYTES) {
-    return Response.json({ error: "Request payload is too large." }, { status: 413 });
-  }
-
   let body: AssistantRequestBody;
   try {
-    const rawText = await request.text();
-    if (rawText.length > MAX_BODY_BYTES) {
+    const rawText = await readBodyWithLimit(request, MAX_BODY_BYTES);
+    if (rawText === null) {
       return Response.json({ error: "Request payload is too large." }, { status: 413 });
     }
-    body = JSON.parse(rawText) as AssistantRequestBody;
+    const parsed: unknown = JSON.parse(rawText);
+    if (!parsed || typeof parsed !== "object") throw new Error("not an object");
+    body = parsed as AssistantRequestBody;
   } catch {
     return Response.json({ error: "Invalid JSON request body." }, { status: 400 });
   }
@@ -283,13 +313,24 @@ export async function POST(request: Request) {
     );
   }
 
+  // Site-wide budget, so many IPs together can't drain the AI quota. Only valid questions count.
+  const daily = await checkDailyCap("portfolio-ai");
+  if (!daily.allowed) {
+    return Response.json(
+      { error: "The assistant has reached its limit for today. Please use the contact section instead." },
+      { status: 429, headers: { "Retry-After": String(daily.retryAfterSeconds) } },
+    );
+  }
+
   const history = parseHistory(body.history);
   // Tone skill: read the visitor's tone and add a style directive for this reply only.
   const style = styleForTurn(rawMessage, history);
   const systemInstruction = [buildPortfolioSystemInstruction(), style.directive].join("\n\n");
 
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(REQUEST_DEADLINE_MS)]);
   let lastError: unknown = null;
   for (const provider of providers) {
+    if (signal.aborted) break; // visitor left or out of time: don't start another generation
     try {
       const raw = await openChatCompletionStream(
         provider,
@@ -297,7 +338,7 @@ export async function POST(request: Request) {
         history,
         rawMessage,
         style,
-        request.signal,
+        signal,
       );
       const stream = await primeStream(raw);
       if (!stream) throw new Error(`${provider.id}:${provider.model} returned no text`);

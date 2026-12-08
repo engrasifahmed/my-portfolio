@@ -34,6 +34,10 @@ Personal portfolio for **Asif Ahmed**, Computer Science (Data Science) undergrad
    # Optional: distributed IP rate limiting across serverless instances
    UPSTASH_REDIS_REST_URL=
    UPSTASH_REDIS_REST_TOKEN=
+
+   # Optional: max assistant questions per day from all visitors (default 500;
+   # counted per server instance unless Upstash is configured)
+   # ASSISTANT_DAILY_LIMIT=500
    ```
 
 3. Start the dev server:

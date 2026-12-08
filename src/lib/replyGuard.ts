@@ -16,7 +16,10 @@ const LEAK_MARKERS: RegExp[] = [
   /how\s+to\s+answer\s+this\s+particular\s+message/i,
   /\bcues?\s*:/i,
   /verified\s+portfolio\s+data/i,
-  /how\s+to\s+talk\s*\(/i,
+  /how\s+to\s+talk\s*[:(]/i,
+  /who\s+you\s+are\s*:/i,
+  /you\s+are\s+the\s+assistant\s+on\b/i,
+  /examples\s*\(style\s+only/i,
   /strict\s+factuality/i,
 ];
 // Deliberately NOT markers: words a genuine answer may use ("heuristic", "system prompt" in a

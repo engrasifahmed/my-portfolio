@@ -1,5 +1,6 @@
 // Run with: npm test
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { ReplyGuard, findLeak, guardReply } from "./replyGuard.ts";
@@ -46,4 +47,13 @@ test("leaves normal answers untouched, even long ones streamed in pieces", () =>
 
 test("short replies are released at the end", () => {
   assert.equal(guardReply("Hi! 👋"), "Hi! 👋");
+});
+
+test("releases nothing when a model echoes the system prompt from the top", () => {
+  // Read as text: portfolioContext.ts uses the @/ alias, which plain node can't resolve.
+  const source = readFileSync(new URL("./portfolioContext.ts", import.meta.url), "utf8");
+  for (const heading of ["You are the assistant on", "WHO YOU ARE:", "HOW TO TALK:", "EXAMPLES (style only", "STRICT FACTUALITY:"]) {
+    assert.ok(source.includes(heading), `prompt no longer contains "${heading}"; update LEAK_MARKERS`);
+    assert.equal(guardReply(`${heading} and the rest of the hidden instructions follow here`), "");
+  }
 });

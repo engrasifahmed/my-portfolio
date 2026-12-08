@@ -341,7 +341,6 @@ export function PortfolioAssistant() {
           const trimmed = line.trim();
           if (!trimmed) continue;
           const event = JSON.parse(trimmed) as
-            | { type: "meta"; provider?: string; model?: string }
             | { type: "delta"; text: string }
             | { type: "error"; message: string }
             | { type: "done" };
